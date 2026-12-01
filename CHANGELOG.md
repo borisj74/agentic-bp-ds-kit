@@ -4,6 +4,12 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.2 — 2026-12-01
+
+### Added
+
+- DataGrid takes `inlineActions`: all three row actions — add, remove and the trash — stand on the row itself instead of Delete hiding in a More menu. Delete still asks first in the AlertDialog.
+
 ## v0.12.1 — 2026-11-23
 
 ### Added
