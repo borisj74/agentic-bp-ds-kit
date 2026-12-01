@@ -77,6 +77,11 @@
       "type": "function",
       "note": "(query: string) => void. Adds View all results for <query> as the last row. The field then shows the query."
     },
+    "searchHints": {
+      "type": "boolean",
+      "default": false,
+      "note": "With searchGroups: shows the Enter key, a return icon at the end of the search field and the GlobalSearch key hints (arrows to browse, Enter to select) under the results. For a quick search people use by typing a number or name and pressing Enter."
+    },
     "field": {
       "type": "ReactNode",
       "noteForFigma": true,
@@ -205,6 +210,22 @@
         {
           "props": {
             "onSearchChange": "{setQuery}",
+            "actions": "{actions}"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Quick search with key hints",
+      "usage": "searchHints: a quick search people use by typing a number or name and pressing Enter. A return icon closes the search field, and the results end with the key hints. Click the search and type Sales.",
+      "items": [
+        {
+          "props": {
+            "onSearchChange": "{setQuery}",
+            "searchPlaceholder": "Invoice # or account",
+            "searchGroups": "{quickLinks}",
+            "onSearchViewAll": "{searchAll}",
+            "searchHints": true,
             "actions": "{actions}"
           }
         }
