@@ -62,6 +62,7 @@ export interface DataGridProps {
   canInsertRows?: boolean;
   insertLabel?: string;
   actionsFor?: (row: DataGridRow) => DataGridRowAction[];
+  inlineActions?: boolean;
   selectable?: boolean;
   selected?: string[];
   defaultSelected?: string[];
@@ -99,7 +100,7 @@ const spotSelector = (s: Spot) => `[data-cell="${CSS.escape(`${s.row}:${s.key}`)
 // Text and number save on Enter or when focus leaves; formula cells stay open until Done or Escape.
 export function DataGrid({
   columns, rows: rowsProp, defaultRows = [], onRowsChange, size: ownSize, line = "medium", rowNumbers = true,
-  canAddRows = false, canRemoveRows = false, canDeleteRows = false, onDeleteRow, deleteConfirm, canInsertRows = false, insertLabel, actionsFor,
+  canAddRows = false, canRemoveRows = false, canDeleteRows = false, onDeleteRow, deleteConfirm, canInsertRows = false, insertLabel, actionsFor, inlineActions = false,
   selectable = false, selected: selectedProp, defaultSelected = [], onSelectionChange, rowLabel,
   emptyLabel = "No rows yet.", label = "Data grid", stickyFirstColumn = true,
   detail, detailCount, expanded: expandedProp, defaultExpanded = [], onExpandedChange,
@@ -278,8 +279,10 @@ export function DataGrid({
 
   // Two actions stand on the row and the rest go in a More menu, so the column stays the same width however many
   // a grid turns on. Add and remove are the everyday pair, so Delete is the one that moves: behind the menu, and
-  // then behind a confirmation, which suits the only one of the three that cannot be undone.
-  const visibleActions = 2;
+  // then behind a confirmation, which suits the only one of the three that cannot be undone. inlineActions stands
+  // all three on the row instead (+, X, then the trash), for a grid where the trash should be seen without a menu;
+  // Delete still asks first.
+  const visibleActions = inlineActions ? 3 : 2;
   // Names and icons only: what each one does is looked up when it is used, so nothing that reads a ref is built
   // while the row is drawing.
   // actionsFor narrows them row by row, like the trash on a saved row and the X on a row added since.
@@ -447,7 +450,8 @@ export function DataGrid({
   if (booting) {
     const visibleRows = rows.filter((r) => !hidden(r.id)).length;
     const bodyRows = Math.min(visibleRows || BOOT_ROWS, BOOT_ROWS_MAX);
-    // The action column holds two buttons on the row and, past two, a More menu: as many squares as that.
+    // The action column holds two buttons on the row (three with inlineActions) and, past that, a More menu: as many
+    // squares as that.
     const actionCount = [canInsertRows, canRemoveRows, canDeleteRows].filter(Boolean).length;
     const actionSlots = Math.min(actionCount, visibleActions) + (actionCount > visibleActions ? 1 : 0);
     const bar = (text: string) => (
