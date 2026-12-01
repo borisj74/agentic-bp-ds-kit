@@ -88,6 +88,12 @@
       "type": "function",
       "note": "(row: DataGridRow) => (\"insert\" | \"remove\" | \"delete\")[]. Which of the actions the grid turns on this row shows, like the trash on a row that holds a saved record and the X on a row added since. Without it every row shows them all."
     },
+    "inlineActions": {
+      "type": "boolean",
+      "default": false,
+      "noteForFigma": true,
+      "note": "Stands every row action on the row: +, X, then the trash, with no More menu. Without it, a grid with all three shows + and X and puts Delete in a More menu. The trash still asks first in the kit AlertDialog. Use it when people delete rows often enough that the trash should be seen, like rule conditions."
+    },
     "selectable": {
       "type": "boolean",
       "default": false,
@@ -265,6 +271,23 @@
             "canRemoveRows": true,
             "canInsertRows": true,
             "canDeleteRows": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "All actions on the row",
+      "usage": "inlineActions stands +, X and the trash on every row, with no More menu. The trash still asks before it deletes.",
+      "items": [
+        {
+          "props": {
+            "label": "Conditions",
+            "columns": "{conditionColumns}",
+            "defaultRows": "{conditions}",
+            "canInsertRows": true,
+            "canRemoveRows": true,
+            "canDeleteRows": true,
+            "inlineActions": true
           }
         }
       ]

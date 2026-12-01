@@ -133,6 +133,19 @@ describe("DataGrid", () => {
     expect(screen.getByRole("menuitem", { name: /Delete row 1/ })).toBeInTheDocument();
   });
 
+  it("stands all three actions on the row with inlineActions, and the trash still asks", async () => {
+    const user = userEvent.setup();
+    render(<DataGrid label="Items" columns={COLUMNS} defaultRows={ROWS} canInsertRows canRemoveRows canDeleteRows inlineActions />);
+    const row = screen.getByRole("button", { name: "Add row below row 1" }).closest("tr")!;
+    const cells = [...row.querySelectorAll("td")];
+    expect([...cells[cells.length - 1].querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+      "addAdd row below row 1", "closeRemove row 1", "deleteDelete row 1",
+    ]);
+    expect(screen.queryByRole("button", { name: "More actions, row 1" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete row 1" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
   it("leaves the action column alone when only two actions are on", () => {
     render(<DataGrid label="Items" columns={COLUMNS} defaultRows={ROWS} canInsertRows canRemoveRows />);
     expect(screen.queryByRole("button", { name: "More actions, row 1" })).not.toBeInTheDocument();
