@@ -8,9 +8,9 @@
       "organism": 29,
       "template": 10
     },
-    "examples": 430,
-    "exampleItems": 722,
-    "props": 1174,
+    "examples": 431,
+    "exampleItems": 723,
+    "props": 1175,
     "usageRules": 877,
     "piecesWithoutColourLiterals": 92,
     "piecesWithOwnStates": 73
@@ -1729,9 +1729,9 @@
       "level": "organism",
       "category": "navigation",
       "intent": "The bar above a list or table: find and filter on the left, view and actions on the right, with a filter bar that opens under it.",
-      "props": 26,
-      "examples": 7,
-      "exampleItems": 7,
+      "props": 27,
+      "examples": 8,
+      "exampleItems": 8,
       "composes": [
         "GlobalSearch",
         "Input",
