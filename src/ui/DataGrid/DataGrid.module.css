@@ -187,3 +187,15 @@
 }
 /* A key item is as tall as its icon or its label's line (1lh), whichever is more, with a bar at its label's length. */
 .bootLegend .legendItem { min-height: max(var(--icon-size-small), 1lh); }
+
+/* rowJoin: how a row joins the next, like AND or OR, as a kit Badge on the line between them. It hangs from the top
+   of the lower row's first cell, at the values' start, half over each row; the lower row is drawn later, so it sits
+   on top of the upper one. */
+.table td.joined:not(.sticky) { position: relative; }
+.join {
+  position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: var(--space-small);
+  display: flex; transform: translateY(-50%); pointer-events: none;
+}
+
+/* Suggestions under a text cell: the arrow keys' place in the kit menu, drawn as the menu's own hover. */
+.activeChoice[role="option"] { background: var(--bg-neutral-min-hover); color: var(--text-neutral-strong); }

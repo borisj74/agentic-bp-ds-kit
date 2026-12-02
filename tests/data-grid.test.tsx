@@ -473,3 +473,132 @@ describe("a booting DataGrid", () => {
     expect(bars(document.body)).toHaveLength(0);
   });
 });
+
+// Usage rule conditions: how rows join (rowJoin) and the sample file's values for the field a row picked (suggestions).
+describe("DataGrid rowJoin and suggestions", () => {
+  const SAMPLE: Record<string, string[]> = {
+    call_type: ["Local", "National", "International", "SMS", "Roaming", "PRS"],
+    destination_zone: ["1", "2", "3", "9"],
+  };
+  const RULE_COLUMNS: DataGridColumn[] = [
+    { key: "field", header: "Collector field" },
+    { key: "condition", header: "Condition" },
+    { key: "value", header: "Value", suggestions: (row) => SAMPLE[row.field] ?? [], multiple: (row) => row.condition === "in" },
+  ];
+  const RULES: DataGridRow[] = [
+    { id: "a", field: "call_type", condition: "equals", value: "" },
+    { id: "b", field: "destination_zone", condition: "in", value: "1" },
+    { id: "c", field: "duration", condition: "greater", value: "60" },
+  ];
+  const listbox = () => screen.queryByRole("listbox");
+  const options = () => within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
+
+  it("draws each row's join on the line into the next row, and a screen reader hears both rows", () => {
+    const join = vi.fn((row: DataGridRow) => (row.id === "a" ? "AND" : row.id === "b" ? "OR" : undefined));
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={join} />);
+    expect(join).toHaveBeenCalledWith(RULES[0], 0);
+    expect(join).toHaveBeenCalledWith(RULES[1], 1);
+    // The last row leads into nothing, so it is never asked.
+    expect(join).not.toHaveBeenCalledWith(RULES[2], 2);
+    const body = document.querySelectorAll("tbody tr");
+    expect(body[0].textContent).not.toMatch(/AND/);
+    expect(within(body[1] as HTMLElement).getByText("Row 1 AND row 2")).toBeInTheDocument();
+    expect(within(body[2] as HTMLElement).getByText("Row 2 OR row 3")).toBeInTheDocument();
+    // The drawn Badge is hidden; the hidden words carry it.
+    expect(within(body[1] as HTMLElement).getByText("AND").closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it("draws no join without rowJoin, and keeps # and the inline actions", () => {
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} canInsertRows canRemoveRows canDeleteRows inlineActions />);
+    expect(screen.queryByText(/Row 1 .* row 2/)).toBeNull();
+    const second = document.querySelectorAll("tbody tr")[1] as HTMLElement;
+    expect(within(second).getByRole("button", { name: "Delete row 2" })).toBeInTheDocument();
+  });
+
+  it("keeps # and the inline actions beside a join", () => {
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={() => "AND"} canInsertRows canRemoveRows canDeleteRows inlineActions />);
+    const second = document.querySelectorAll("tbody tr")[1] as HTMLElement;
+    expect(second.querySelector("td")?.textContent).toBe("2");
+    for (const name of ["Add row below row 2", "Remove row 2", "Delete row 2"]) expect(within(second).getByRole("button", { name })).toBeInTheDocument();
+  });
+
+  it("draws no join while booting", () => {
+    render(<FormLayoutContext.Provider value={{ loading: true }}><DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={() => "AND"} /></FormLayoutContext.Provider>);
+    expect(screen.queryByText("AND")).toBeNull();
+    expect(document.querySelectorAll("tbody tr")).toHaveLength(RULES.length);
+  });
+
+  it("lists the row's own choices under the open cell, as a combobox", async () => {
+    const user = userEvent.setup();
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} />);
+    await user.click(screen.getByRole("button", { name: "Value, row 1: empty" }));
+    expect(options()).toEqual(SAMPLE.call_type);
+    const field = screen.getByRole("combobox", { name: "Value, row 1" });
+    expect(field).toHaveAttribute("aria-expanded", "true");
+    expect(field).toHaveAttribute("aria-controls", listbox()!.id);
+    // Typing narrows the list; text that matches none hides it, and free text still saves.
+    await user.type(field, "na");
+    expect(options()).toEqual(["National", "International"]);
+    await user.type(field, "xyz");
+    expect(listbox()).toBeNull();
+  });
+
+  it("saves a single pick and closes the cell", async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} onRowsChange={onRowsChange} />);
+    await user.click(screen.getByRole("button", { name: "Value, row 1: empty" }));
+    await user.click(screen.getByRole("option", { name: "Roaming" }));
+    expect(onRowsChange).toHaveBeenLastCalledWith([{ ...RULES[0], value: "Roaming" }, RULES[1], RULES[2]]);
+    expect(listbox()).toBeNull();
+    expect(screen.getByRole("button", { name: "Value, row 1: Roaming" })).toHaveFocus();
+  });
+
+  it("walks the choices with the arrow keys and picks with Enter", async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} onRowsChange={onRowsChange} />);
+    await user.click(screen.getByRole("button", { name: "Value, row 1: empty" }));
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    const field = screen.getByRole("combobox", { name: "Value, row 1" });
+    expect(field).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: "National" }).id);
+    await user.keyboard("{Enter}");
+    expect(onRowsChange).toHaveBeenLastCalledWith([{ ...RULES[0], value: "National" }, RULES[1], RULES[2]]);
+  });
+
+  it("still saves free text with Enter", async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} onRowsChange={onRowsChange} />);
+    await user.click(screen.getByRole("button", { name: "Value, row 1: empty" }));
+    await user.keyboard("Satellite{Enter}");
+    expect(onRowsChange).toHaveBeenLastCalledWith([{ ...RULES[0], value: "Satellite" }, RULES[1], RULES[2]]);
+  });
+
+  it("adds several picks to a comma-separated list on a multiple row, and takes one off again", async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} onRowsChange={onRowsChange} />);
+    await user.click(screen.getByRole("button", { name: "Value, row 2: 1" }));
+    expect(listbox()).toHaveAttribute("aria-multiselectable", "true");
+    expect(screen.getByRole("option", { name: "1" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("option", { name: "3" }));
+    await user.click(screen.getByRole("option", { name: "9" }));
+    // The cell stays open for more picks.
+    expect(screen.getByRole("combobox", { name: "Value, row 2" })).toHaveValue("1, 3, 9, ");
+    await user.click(screen.getByRole("option", { name: "1" }));
+    await user.keyboard("{Enter}");
+    expect(onRowsChange).toHaveBeenLastCalledWith([RULES[0], { ...RULES[1], value: "3, 9" }, RULES[2]]);
+  });
+
+  it("shows no list for a row with no choices, and leaves columns without suggestions as they were", async () => {
+    const user = userEvent.setup();
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} />);
+    await user.click(screen.getByRole("button", { name: "Value, row 3: 60" }));
+    expect(listbox()).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Condition, row 1: equals" }));
+    expect(listbox()).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Condition, row 1" })).toBeInTheDocument();
+  });
+});
