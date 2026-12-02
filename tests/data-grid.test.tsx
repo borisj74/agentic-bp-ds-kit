@@ -409,9 +409,10 @@ describe("a booting DataGrid", () => {
     expect(sheet).toContain(".md > tbody > tr > td { height: calc(var(--cell-height-md) - var(--border-width-thin)); }");
     // A ready cell is its value's line with 8px padding round it (what holds sm at 38); a booting cell keeps the same.
     expect(sheet).toContain("padding: var(--space-xsmall) var(--space-small); border: 0;");
-    expect(sheet).toContain("--data-grid-boot-line: calc(var(--text-ref-cell-size) * var(--text-ref-cell-lh) + 2 * var(--space-xsmall));");
-    expect(sheet).toContain(".sm .bootCell { min-height: max(calc(var(--cell-height-sm) - var(--border-width-thin)), var(--data-grid-boot-line)); }");
-    expect(sheet).toContain(".md .bootCell { min-height: max(calc(var(--cell-height-md) - var(--border-width-thin)), var(--data-grid-boot-line)); }");
+    expect(sheet).toContain("--data-grid-cell-line: calc(var(--text-ref-cell-size) * var(--text-ref-cell-lh) + 2 * var(--space-xsmall));");
+    expect(sheet).toContain(".table.sm { --data-grid-cell-min: max(calc(var(--cell-height-sm) - var(--border-width-thin)), var(--data-grid-cell-line)); }");
+    expect(sheet).toContain(".table.md { --data-grid-cell-min: max(calc(var(--cell-height-md) - var(--border-width-thin)), var(--data-grid-cell-line)); }");
+    expect(sheet).toContain(".table .bootCell { min-height: var(--data-grid-cell-min); }");
     // The booting header is the HeaderCell's own height and line.
     expect(sheet).toContain("min-height: var(--header-cell-height-md); padding: var(--space-xsmall) var(--space-small); background: var(--surface-flat); border-bottom: var(--border-width-medium) solid var(--border-brand-faint);");
     expect(sheet).toContain(".sm .bootHead { min-height: var(--header-cell-height-sm); }");
@@ -673,5 +674,37 @@ describe("DataGrid rowJoin and suggestions", () => {
     expect(listbox()).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByRole("textbox", { name: "Condition, row 1" })).toBeInTheDocument();
+  });
+});
+
+describe("a DataGrid cell opening for editing", () => {
+  const flat = (file: string) => readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+
+  it("holds the column at its resting width with a hidden copy of the cell, and the editor adds no width", async () => {
+    const user = userEvent.setup();
+    render(<DataGrid label="Items" columns={COLUMNS} defaultRows={ROWS} />);
+    await user.click(screen.getByRole("button", { name: "Product, row 1: Gold plan" }));
+    const td = screen.getByRole("textbox", { name: "Product, row 1" }).closest("td")!;
+    const wrap = td.querySelector('[class~="editWrap"]')!;
+    expect(wrap).not.toBeNull();
+    // The editor first, then the sizer: the cell at rest, hidden from people and screen readers, with no button in it.
+    expect(wrap.firstElementChild).toHaveClass("control");
+    const sizer = wrap.querySelector("[data-sizer]")!;
+    expect(sizer).toHaveAttribute("aria-hidden", "true");
+    expect(sizer).toHaveClass("sizer");
+    expect(sizer.querySelector('[class~="cellButton"]')).toHaveTextContent("Gold plan");
+    expect(sizer.querySelector("button, input, textarea")).toBeNull();
+    // Closing the cell leaves no sizer behind.
+    await user.keyboard("{Escape}");
+    expect(td.querySelector("[data-sizer]")).toBeNull();
+  });
+
+  it("keeps every cell's content, at rest or open, at one height and the editor at the column's width", () => {
+    const sheet = flat("src/ui/DataGrid/DataGrid.module.css");
+    expect(sheet).toContain(".table .cellButton { min-height: var(--data-grid-cell-min); }");
+    expect(sheet).toContain("min-height: var(--data-grid-cell-min); padding: var(--space-xxsmall) var(--space-xsmall);");
+    expect(sheet).toContain(".editWrap > .control, .editWrap > .formula { width: 0; min-width: 100%; box-sizing: border-box; }");
+    expect(sheet).toContain(".sizer { display: block; height: 0; overflow: hidden; visibility: hidden; }");
+    expect(sheet).toContain(".table td.hugCell:not(.readOnly) { min-width: var(--data-grid-edit-min); }");
   });
 });

@@ -513,7 +513,6 @@ export function DataGrid({
     const cls = [
       type === "number" ? styles.numeric : "", isEditing ? styles.editing : "", readOnly ? styles.readOnly : "", col.hug ? styles.hugCell : "",
       col.key === firstKey ? pin : "", status?.tint && !isEditing ? styles[`tint-${status.intent}`] : "",
-!isEditing && !readOnly && type === "text" && col.suggestions ? styles.suggestCell : "",
     ].join(" ");
     // The status mark sits after the value; its label is read out with the value.
     const mark = status && (
@@ -561,8 +560,12 @@ export function DataGrid({
           <DatePicker size="sm" hideLabel label={name} placeholder={col.placeholder} value={value} onChange={(v) => setValue(row.id, col.key, typeof v === "string" ? v : v.start ?? "")} />
         </span>
       );
-    } else if (isEditing && type === "formula") {
-      body = (
+    } else if (isEditing) {
+      // The open editor takes the column's width and adds none of its own (.editWrap), and a hidden, zero-height
+      // copy of the cell at rest (.sizer) keeps the column exactly as wide as it was, so neither the column nor its
+      // neighbours move when a cell opens or closes.
+      const suggest = type === "text" && col.suggestions && col.suggestions(row).length > 0;
+      const editor = type === "formula" ? (
         <span className={styles.formula}>
           <FormulaEditor
             size="sm" hideLabel label={name} placeholder={col.placeholder} value={draft} onChange={setDraft}
@@ -572,11 +575,31 @@ export function DataGrid({
             <Button emphasis="minimal" size="sm" iconStart="check" onClick={() => close(true, true)}>Done</Button>
           </span>
         </span>
-      );
-    } else if (isEditing) {
-      body = (
+      ) : (
         <span className={styles.control}>
           <Input size="sm" hideLabel label={name} type={type === "number" ? "number" : "text"} placeholder={col.placeholder} value={draft} onChange={setDraft} />
+        </span>
+      );
+      body = (
+        <span className={styles.editWrap}>
+          {editor}
+          <span className={styles.sizer} aria-hidden="true" data-sizer="">
+            {suggest ? (
+              <span className={[styles.control, styles.suggestControl].join(" ")}>
+                <span className={[menu.rootField, field.sm].join(" ")}>
+                  <span className={[field.field, menu.fieldTrigger].join(" ")}>
+                    <span className={menu.fieldText}>{value || col.placeholder || "Select"}</span>
+                    <Icon name="expand_more" size="sm" className={menu.fieldIcon} />
+                  </span>
+                </span>
+              </span>
+            ) : (
+              <span className={styles.cellButton}>
+                <span className={[value ? styles.value : styles.placeholder, type === "formula" ? styles.mono : "", link ? styles.linkText : ""].join(" ")}>{value || col.placeholder}</span>
+                {status && <span className={styles.status}><Icon name={status.icon ?? STATUS_ICON[status.intent]} size="sm" filled /></span>}
+              </span>
+            )}
+          </span>
         </span>
       );
     } else if (type === "text" && col.suggestions && col.suggestions(row).length > 0) {
