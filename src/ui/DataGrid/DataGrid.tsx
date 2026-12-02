@@ -444,14 +444,22 @@ export function DataGrid({
     commit(rows.map((r) => ({ ...r, [col.key]: value })));
   };
 
-  // How the row above joins this one, on the line between them. The badge is drawn; the words a screen reader hears
-  // name both rows, so the join is read with the row it leads into. With row numbers it sits in the # gutter, so it
-  // never covers a cell; without them, at the start of the first column.
-  const joinMark = (join: { label: string; from: number }, n: number) => (
-    <span className={styles.join}>
-      <span aria-hidden="true"><Badge size="sm" emphasis="faint">{join.label}</Badge></span>
-      <span className={styles.srOnly}>{`Row ${join.from} ${join.label} row ${n}`}</span>
-    </span>
+  // How the row above joins this one. A slim row of its own between the two holds a small kit Badge, under the # (or
+  // at the start of the first column), so it covers nothing. That row is only drawn: the words a screen reader hears
+  // sit in the lower row's first cell and name both rows, so the join is read with the row it leads into.
+  const joinRow = (join: { label: string; from: number }, id: string) => (
+    <tr key={`join-${id}`} className={styles.joinRow} aria-hidden="true">
+      {selectable && <td className={[styles.joinCell, stickyFirstColumn ? styles.stickySelect : ""].join(" ")} />}
+      {toggleColumn && <td className={[styles.joinCell, stickyFirstColumn ? styles.stickyToggle : ""].join(" ")} />}
+      {rowNumbers && (
+        <td className={[styles.joinCell, styles.joinIndex, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")}>
+          <Badge size="sm" emphasis="faint">{join.label}</Badge>
+        </td>
+      )}
+      <td className={styles.joinCell} colSpan={columns.length + (actionColumn ? 1 : 0)}>
+        {!rowNumbers && <Badge size="sm" emphasis="faint">{join.label}</Badge>}
+      </td>
+    </tr>
   );
   const cell = (row: DataGridRow, n: number, col: DataGridColumn, join?: { label: string; from: number }) => {
     const value = row[col.key] ?? "";
@@ -464,7 +472,7 @@ export function DataGrid({
     const cls = [
       type === "number" ? styles.numeric : "", isEditing ? styles.editing : "", readOnly ? styles.readOnly : "", col.hug ? styles.hugCell : "",
       col.key === firstKey ? pin : "", status?.tint && !isEditing ? styles[`tint-${status.intent}`] : "",
-      join ? styles.joined : "", !isEditing && !readOnly && type === "text" && col.suggestions ? styles.suggestCell : "",
+!isEditing && !readOnly && type === "text" && col.suggestions ? styles.suggestCell : "",
     ].join(" ");
     // The status mark sits after the value; its label is read out with the value.
     const mark = status && (
@@ -574,7 +582,7 @@ export function DataGrid({
         key={col.key} data-cell={`${row.id}:${col.key}`} className={cls}
         onKeyDown={isEditing ? onEditorKey(col) : undefined} onBlur={isEditing ? onEditorBlur(col) : undefined}
       >
-        {join && joinMark(join, n)}
+        {join && <span className={styles.srOnly}>{`Row ${join.from} ${join.label} row ${n}`}</span>}
         {body}
       </td>
     );
@@ -700,7 +708,7 @@ export function DataGrid({
     <div {...inspect("DataGrid")} className={styles.grid} data-data-grid="">
       <div ref={wrapRef} className={styles.wrap}>
         <table
-          ref={tableRef} className={[styles.table, styles[size], rowJoin && rowNumbers ? styles.joins : ""].join(" ")} aria-label={label}
+          ref={tableRef} className={[styles.table, styles[size]].join(" ")} aria-label={label}
           style={{ "--data-grid-select-offset": `${offsets.select}px`, "--data-grid-toggle-offset": `${offsets.toggle}px`, "--data-grid-index-offset": `${offsets.index}px`, "--data-grid-sticky-offset": `${offsets.first}px`, "--data-grid-view-width": `${offsets.view}px`, "--data-grid-detail-start": `${offsets.detailStart}px` } as CSSProperties}
         >
           <thead>
@@ -759,6 +767,7 @@ export function DataGrid({
               const name = (rowLabel ?? firstKey) ? row[(rowLabel ?? firstKey) as string] : "";
               return (
               <Fragment key={row.id}>
+              {join && joinRow(join, row.id)}
               <tr aria-selected={selectable ? on : undefined}>
                 {selectable && (
                   <td className={[styles.select, stickyFirstColumn ? styles.stickySelect : ""].join(" ")}>
@@ -778,12 +787,9 @@ export function DataGrid({
                   </td>
                 )}
                 {rowNumbers && (
-                  <td className={[styles.index, stickyFirstColumn ? styles.stickyIndex : "", join ? styles.joinedIndex : ""].join(" ")}>
-                    {join && joinMark(join, i + 1)}
-                    {i + 1}
-                  </td>
+                  <td className={[styles.index, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")}>{i + 1}</td>
                 )}
-                {columns.map((c) => cell(row, i + 1, c, c.key === firstKey && !rowNumbers ? join : undefined))}
+                {columns.map((c) => cell(row, i + 1, c, c.key === firstKey ? join : undefined))}
                 {actionColumn && (
                   <td className={styles.actions}>
                     <span className={styles.actionRow}>

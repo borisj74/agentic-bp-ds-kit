@@ -188,16 +188,13 @@
 /* A key item is as tall as its icon or its label's line (1lh), whichever is more, with a bar at its label's length. */
 .bootLegend .legendItem { min-height: max(var(--icon-size-small), 1lh); }
 
-/* rowJoin: how a row joins the next, like AND or OR, as a kit Badge on the line between them. With row numbers it
-   sits in the # gutter, which widens to give it room on both sides, so it reads 1 · AND · 2 and covers no cell.
-   Without row numbers it hangs at the start of the first column. Either way the lower row draws it, over the upper. */
-.joins > thead > tr > th:first-child, .table.joins td.index { min-width: calc(var(--badge-height-sm) * 3); }
-.table td.joined:not(.sticky), .table td.joinedIndex:not(.stickyIndex) { position: relative; }
-.join {
-  position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: var(--space-small);
-  display: flex; transform: translateY(-50%); pointer-events: none;
+/* rowJoin: a slim row between two rows holds how they join, like AND or OR, as a small kit Badge under the # (or at
+   the start of the first column), so it covers no cell. It keeps the grid's side lines, on the flat surface. */
+.table > tbody > tr.joinRow > td.joinCell {
+  height: auto; padding: var(--space-xxxsmall) var(--space-small);
+  background: var(--surface-flat); line-height: 0;
 }
-.joinedIndex .join { inset-inline-start: 50%; transform: translate(-50%, -50%); }
+.table > tbody > tr.joinRow > td.joinIndex { text-align: center; }
 
 /* Suggestions under a text cell: the arrow keys' place in the kit menu, drawn as the menu's own hover. */
 .activeChoice[role="option"] { background: var(--bg-neutral-min-hover); color: var(--text-neutral-strong); }

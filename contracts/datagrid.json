@@ -199,7 +199,7 @@
     "rowJoin": {
       "type": "function",
       "noteForFigma": true,
-      "note": "(row: DataGridRow, index: number) => string | undefined. How each row joins the next, like AND or OR in rule conditions: the label is a kit Badge (size sm, neutral, faint) on the line between this row and the one under it. With rowNumbers it sits in the # gutter, which widens to hold it, so it reads 1 · AND · 2 and covers no cell; without row numbers it sits at the start of the first column. undefined draws none, and the last row has none since nothing follows it. A screen reader hears it with the lower row, as Row 1 AND row 2. Keep the words short: AND, OR, THEN."
+      "note": "(row: DataGridRow, index: number) => string | undefined. How each row joins the next, like AND or OR in rule conditions: the label is a small kit Badge (size sm, neutral, faint) in a slim row of its own between this row and the one under it, under the # (or at the start of the row without rowNumbers), so it covers no cell and the rows read 1 · AND · 2. undefined draws none, and the last row has none since nothing follows it. A screen reader hears it with the lower row, as Row 1 AND row 2. Keep the words short: AND, OR, THEN."
     }
   },
   "useWhen": [
@@ -231,7 +231,7 @@
     "Delete opens a kit AlertDialog: it holds focus until the person cancels or confirms, and Cancel has focus first.",
     "With selectable, each row starts with a kit Checkbox named Select and the row's first value (or rowLabel's), like Select Gold plan, and the header holds a select-all kit HeaderCell checkbox that reads mixed when only some rows are ticked. Ticked rows carry aria-selected.",
     "With suggestions, the open cell's kit Input is a combobox (aria-autocomplete list) that controls a listbox of options in the kit menu panel; the arrow keys move aria-activedescendant through them while focus stays in the field, Enter picks the active one (or saves what is typed when none is), and a multiple list is aria-multiselectable with each pick aria-selected.",
-    "With rowJoin, the Badge is hidden from screen readers and the lower row's first cell carries visually hidden words naming both rows, like Row 1 AND row 2.",
+    "With rowJoin, the slim join row is hidden from screen readers and the lower row's first cell carries visually hidden words naming both rows, like Row 1 AND row 2.",
     "A suggestions cell with choices is a button named like any cell (Value, row 2: Local, National) with aria-haspopup listbox."
   ],
   "snippet": "<DataGrid\n  label=\"Conditions\"\n  columns={[\n    { key: \"field\", header: \"Field\", type: \"formula\", fields: accountFields },\n    { key: \"condition\", header: \"Condition\", type: \"select\", options: conditions, width: \"200px\" },\n    { key: \"value\", header: \"Value\" },\n  ]}\n  rows={rules}\n  onRowsChange={setRules}\n  canAddRows\n  canRemoveRows\n/>",

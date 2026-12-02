@@ -493,43 +493,49 @@ describe("DataGrid rowJoin and suggestions", () => {
   const listbox = () => screen.queryByRole("listbox");
   const options = () => within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
 
-  it("draws each row's join on the line into the next row, and a screen reader hears both rows", () => {
+  const dataRows = () => [...document.querySelectorAll<HTMLElement>("tbody tr:not([aria-hidden])")];
+  const joinRows = () => [...document.querySelectorAll<HTMLElement>('tbody tr[aria-hidden="true"]')];
+
+  it("draws each join in a slim row of its own between two rows, and a screen reader hears both rows", () => {
     const join = vi.fn((row: DataGridRow) => (row.id === "a" ? "AND" : row.id === "b" ? "OR" : undefined));
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={join} />);
     expect(join).toHaveBeenCalledWith(RULES[0], 0);
     expect(join).toHaveBeenCalledWith(RULES[1], 1);
     // The last row leads into nothing, so it is never asked.
     expect(join).not.toHaveBeenCalledWith(RULES[2], 2);
-    const body = document.querySelectorAll("tbody tr");
-    expect(body[0].textContent).not.toMatch(/AND/);
-    expect(within(body[1] as HTMLElement).getByText("Row 1 AND row 2")).toBeInTheDocument();
-    expect(within(body[2] as HTMLElement).getByText("Row 2 OR row 3")).toBeInTheDocument();
-    // The drawn Badge is hidden; the hidden words carry it.
-    expect(within(body[1] as HTMLElement).getByText("AND").closest('[aria-hidden="true"]')).not.toBeNull();
+    // Row 1, AND, row 2, OR, row 3: the joins sit between the rows, not on them.
+    const body = [...document.querySelectorAll<HTMLElement>("tbody tr")];
+    expect(body.map((tr) => (tr.getAttribute("aria-hidden") ? tr.textContent : "row"))).toEqual(["row", "AND", "row", "OR", "row"]);
+    expect(dataRows()[0].textContent).not.toMatch(/AND/);
+    expect(within(dataRows()[1]).getByText("Row 1 AND row 2")).toBeInTheDocument();
+    expect(within(dataRows()[2]).getByText("Row 2 OR row 3")).toBeInTheDocument();
   });
 
   it("draws no join without rowJoin, and keeps # and the inline actions", () => {
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} canInsertRows canRemoveRows canDeleteRows inlineActions />);
     expect(screen.queryByText(/Row 1 .* row 2/)).toBeNull();
-    const second = document.querySelectorAll("tbody tr")[1] as HTMLElement;
-    expect(within(second).getByRole("button", { name: "Delete row 2" })).toBeInTheDocument();
+    expect(joinRows()).toHaveLength(0);
+    expect(within(dataRows()[1]).getByRole("button", { name: "Delete row 2" })).toBeInTheDocument();
   });
 
-  it("keeps # and the inline actions beside a join", () => {
+  it("keeps # and the inline actions beside a join, and the join row spans the whole grid", () => {
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={() => "AND"} canInsertRows canRemoveRows canDeleteRows inlineActions />);
-    const second = document.querySelectorAll("tbody tr")[1] as HTMLElement;
-    // The join sits in the # gutter, beside the number, so it covers no cell.
-    const index = second.querySelector("td")!;
-    expect(index.textContent).toBe("ANDRow 1 AND row 22");
-    expect(within(second.querySelectorAll("td")[1] as HTMLElement).queryByText("AND")).toBeNull();
+    const second = dataRows()[1];
+    expect(second.querySelector("td")?.textContent).toBe("2");
     for (const name of ["Add row below row 2", "Remove row 2", "Delete row 2"]) expect(within(second).getByRole("button", { name })).toBeInTheDocument();
+    // The badge sits under the #; the rest of the join row is one empty cell across the columns and the actions.
+    const [hash, rest] = joinRows()[0].querySelectorAll("td");
+    expect(hash.textContent).toBe("AND");
+    expect(rest.colSpan).toBe(RULE_COLUMNS.length + 1);
+    expect(rest.textContent).toBe("");
   });
 
-  it("puts the join at the start of the first column when there are no row numbers", () => {
+  it("puts the join at the start of the row when there are no row numbers", () => {
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={() => "OR"} rowNumbers={false} />);
-    const first = document.querySelectorAll("tbody tr")[1].querySelector("td") as HTMLElement;
-    expect(within(first).getByText("Row 1 OR row 2")).toBeInTheDocument();
-    expect(within(first).getByRole("button", { name: "Collector field, row 2: destination_zone" })).toBeInTheDocument();
+    const cells = joinRows()[0].querySelectorAll("td");
+    expect(cells).toHaveLength(1);
+    expect(cells[0].textContent).toBe("OR");
+    expect(within(dataRows()[1]).getByText("Row 1 OR row 2")).toBeInTheDocument();
   });
 
   it("draws no join while booting", () => {
