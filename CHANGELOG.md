@@ -4,6 +4,19 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.3 — 2026-12-02
+
+### Added
+
+- DataGrid takes `rowJoin`: each row says how it joins the row above it, AND or OR, so a list of rule conditions reads as (row 1 AND row 2) OR row 3. AND binds first. By default a rail beside the rows draws a bracket round each group of rows joined by AND, with a Badge on every seam; `display: "column"` puts a Join column after # instead, with Where on the first row. Hover a group and each AND seam shows an unlink button with a Tooltip like "Separate rows 3 and 4"; an OR badge joins the rows. `readOnly` shows the joins without changing them.
+- DataGrid takes `canMoveRows`: Move up and Move down on each row, so rows of one group can be brought together.
+- A text column in DataGrid takes `suggestions`, a list of choices for the open cell that can differ by row, like the values a sample file holds for the field the row picked. People can still type anything. With `multiple`, a cell holds several picks as one comma-separated string. At rest, a cell with choices looks like a dropdown.
+- Toolbar takes `searchHints`: with `searchGroups`, the search field shows an Enter icon and the results show the key hints (arrows to move, Enter to pick).
+
+### Changed
+
+- The GlobalSearch key hints wrap in a narrow panel, and each hint stays on one line.
+
 ## v0.12.2 — 2026-12-01
 
 ### Added
