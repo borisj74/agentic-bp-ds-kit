@@ -7,7 +7,7 @@
     "nodeId": "250:39364"
   },
   "intent": "An editable table: people click a cell to add or change its content, like rule conditions, line items or mappings.",
-  "usage": "Use DataGrid when people enter or change data in rows, not just read it. It is one component: pass columns and rows as data. Each column has a type: text and number cells edit in place with a kit Input, select cells are a kit Select, formula cells open a kit FormulaEditor in the cell, date cells are a kit DatePicker, and readOnly columns only show. Click a cell or press Enter to edit; Enter or leaving the cell saves, Escape cancels, Tab moves to the next cell. rowNumbers adds a # column. canAddRows adds an Add row button under the grid; canInsertRows, canRemoveRows and canDeleteRows each add a button to the action column at the end of every row, in that order: + adds an empty row under this one, X takes the row out of this grid, and the trash deletes the record everywhere it is used. Two stand on the row and any after that go in a More menu at the end, so with all three on, Delete is in the menu. Keep remove and delete apart: a row people only meant to take off a quote is removed, not deleted. Delete asks first in a kit AlertDialog and only then calls onDeleteRow. actionsFor picks, row by row, which of those a row shows, so a saved row can carry the trash and a row added since the X. selectable adds a checkbox column at the start, with select-all in the header, for actions on several rows at once. Columns are at least 160 wide unless they hug. The first column (and #) stays pinned when the grid scrolls sideways. setForAll on a column adds a Set for all menu under its title. detail makes rows expandable, with settings or sub-rows under each row. Inside a Form with columns, the grid spans the row, and with start labels it starts at the section's edge, since its column headers stand in for a label. For read-only lists use Table. Inside a loading page it draws its own skeleton in place: the real grid, with its own columns and their widths, its header row and its line, a 64x8 bar for every column name and a 10px bar instead of a value or an editor in every data cell — one body row per row it has, to the same ceiling of twelve a booting Table keeps, or three when it has none yet — at its own row heights (38 / 40, not Table's 36 / 40), so nothing moves when the rows land. The # column, the tick column, the detail toggle and the action column keep their places and widths; nothing is drawn over the tick cell, the toggle or the action column, since they have no name. Add row stays as a block its own size under the grid, and totalRow and legend keep their row with bars, only when they were passed. Nothing on the grid can be reached or edited while it boots. The page says loading once (FormPage's, RecordPage's or ListPage's loading, carried on FormLayoutContext); like Table, it takes no loading prop of its own. See contracts/datagrid.json for the full contract. rowJoin puts a short label like AND or OR on the line between two rows, so a list of conditions reads as row 1 AND row 2. A text column's suggestions lists choices for the open cell, which depend on the row, and still takes free text; with multiple it holds several picks as one comma-separated string.",
+  "usage": "Use DataGrid when people enter or change data in rows, not just read it. It is one component: pass columns and rows as data. Each column has a type: text and number cells edit in place with a kit Input, select cells are a kit Select, formula cells open a kit FormulaEditor in the cell, date cells are a kit DatePicker, and readOnly columns only show. Click a cell or press Enter to edit; Enter or leaving the cell saves, Escape cancels, Tab moves to the next cell. rowNumbers adds a # column. canAddRows adds an Add row button under the grid; canInsertRows, canRemoveRows and canDeleteRows each add a button to the action column at the end of every row, in that order: + adds an empty row under this one, X takes the row out of this grid, and the trash deletes the record everywhere it is used. Two stand on the row and any after that go in a More menu at the end, so with all three on, Delete is in the menu. Keep remove and delete apart: a row people only meant to take off a quote is removed, not deleted. Delete asks first in a kit AlertDialog and only then calls onDeleteRow. actionsFor picks, row by row, which of those a row shows, so a saved row can carry the trash and a row added since the X. selectable adds a checkbox column at the start, with select-all in the header, for actions on several rows at once. Columns are at least 160 wide unless they hug. The first column (and #) stays pinned when the grid scrolls sideways. setForAll on a column adds a Set for all menu under its title. detail makes rows expandable, with settings or sub-rows under each row. Inside a Form with columns, the grid spans the row, and with start labels it starts at the section's edge, since its column headers stand in for a label. For read-only lists use Table. Inside a loading page it draws its own skeleton in place: the real grid, with its own columns and their widths, its header row and its line, a 64x8 bar for every column name and a 10px bar instead of a value or an editor in every data cell — one body row per row it has, to the same ceiling of twelve a booting Table keeps, or three when it has none yet — at its own row heights (38 / 40, not Table's 36 / 40), so nothing moves when the rows land. The # column, the tick column, the detail toggle and the action column keep their places and widths; nothing is drawn over the tick cell, the toggle or the action column, since they have no name. Add row stays as a block its own size under the grid, and totalRow and legend keep their row with bars, only when they were passed. Nothing on the grid can be reached or edited while it boots. The page says loading once (FormPage's, RecordPage's or ListPage's loading, carried on FormLayoutContext); like Table, it takes no loading prop of its own. See contracts/datagrid.json for the full contract. rowJoin shows how each row joins the row above it, AND or OR, in a rail of brackets and badges beside the rows (or a Join column after #), so a list of conditions reads as (row 1 AND row 2) OR row 3. canMoveRows adds Move up and Move down, so rows of one group can be brought together. A text column's suggestions lists choices for the open cell, which depend on the row, and still takes free text; with multiple it holds several picks as one comma-separated string.",
   "props": {
     "columns": {
       "type": "DataGridColumn[]",
@@ -86,13 +86,18 @@
     },
     "actionsFor": {
       "type": "function",
-      "note": "(row: DataGridRow) => (\"insert\" | \"remove\" | \"delete\")[]. Which of the actions the grid turns on this row shows, like the trash on a row that holds a saved record and the X on a row added since. Without it every row shows them all."
+      "note": "(row: DataGridRow) => (\"insert\" | \"remove\" | \"delete\" | \"moveUp\" | \"moveDown\")[]. Which of the actions the grid turns on this row shows, like the trash on a row that holds a saved record and the X on a row added since. Without it every row shows them all."
     },
     "inlineActions": {
       "type": "boolean",
       "default": false,
       "noteForFigma": true,
       "note": "Stands every row action on the row: +, X, then the trash, with no More menu. Without it, a grid with all three shows + and X and puts Delete in a More menu. The trash still asks first in the kit AlertDialog. Use it when people delete rows often enough that the trash should be seen, like rule conditions."
+    },
+    "canMoveRows": {
+      "type": "boolean",
+      "default": false,
+      "note": "Adds Move row N up and Move row N down to the action column (row 1 has no up, the last row no down), in the More menu when two actions already stand on the row. A move swaps the row with its neighbour, so the rows of one AND group can be brought together."
     },
     "selectable": {
       "type": "boolean",
@@ -197,9 +202,10 @@
       "note": "A key under the grid to the cellStatus icons, like Posted and Unposted: each item is the same filled icon, then its name."
     },
     "rowJoin": {
-      "type": "function",
+      "type": "DataGridRowJoin",
+      "itemShape": "{ key: string; display?: \"rail\" | \"column\"; readOnly?: boolean; firstLabel?: string }",
       "noteForFigma": true,
-      "note": "(row: DataGridRow, index: number) => string | undefined. How each row joins the next, like AND or OR in rule conditions: the label is a small kit Badge (size sm, neutral, faint) in a slim row of its own between this row and the one under it, under the # (or at the start of the row without rowNumbers), so it covers no cell and the rows read 1 · AND · 2. undefined draws none, and the last row has none since nothing follows it. A screen reader hears it with the lower row, as Row 1 AND row 2. Keep the words short: AND, OR, THEN."
+      "note": "How each row joins the row above it, as in rule conditions. key names the row field that holds \"and\" or \"or\" (anything else reads as AND, so a new row joins with AND; row 1's is ignored). AND binds first: rows chained by AND are one group and OR starts the next, so 1 AND 2 OR 3 reads (1 AND 2) OR 3. display rail (the default) puts a 48px margin before the rows, with no fill of its own, that scrolls away under the pinned columns: a bracket wraps each group of two or more rows, and a kit Badge sits on every seam between two rows, AND in info and OR hollow. The bracket is drawn from the joins, never set by hand. display column puts a Join column after # instead: Where (firstLabel) on the first row and the badge on the rest. Clicking a badge switches it between AND and OR; readOnly shows it without switching, like a rule set to All rows. A group only wraps rows that touch: to join rows that sit apart, move them together with canMoveRows."
     }
   },
   "useWhen": [
@@ -216,8 +222,9 @@
     "Do not ask again before a delete from the screen. The grid already shows the AlertDialog; onDeleteRow runs after it.",
     "Do not give it a loading prop, draw your own grey bars over it, or hide it while a page loads. Inside a loading page it skeletons itself in place, from the page's loading on FormLayoutContext (useFieldSkeleton), and the page owns the one Loading message.",
     "Do not use raw hex.",
-    "Do not put an AND / OR Select or loose labels between rows to show how conditions join. Pass rowJoin.",
-    "Do not make a select column of every value a field can hold when people may also type their own. Give the text column suggestions."
+    "Do not put an AND / OR Select, loose labels or a bracket of your own beside the rows to show how conditions join. Pass rowJoin, and store the join on each row.",
+    "Do not make a select column of every value a field can hold when people may also type their own. Give the text column suggestions.",
+    "Do not draw a bracket across rows that do not touch. Move the rows together with canMoveRows."
   ],
   "a11y": [
     "A native table named by label, with kit HeaderCell headers.",
@@ -231,8 +238,9 @@
     "Delete opens a kit AlertDialog: it holds focus until the person cancels or confirms, and Cancel has focus first.",
     "With selectable, each row starts with a kit Checkbox named Select and the row's first value (or rowLabel's), like Select Gold plan, and the header holds a select-all kit HeaderCell checkbox that reads mixed when only some rows are ticked. Ticked rows carry aria-selected.",
     "With suggestions, the open cell's kit Input is a combobox (aria-autocomplete list) that controls a listbox of options in the kit menu panel; the arrow keys move aria-activedescendant through them while focus stays in the field, Enter picks the active one (or saves what is typed when none is), and a multiple list is aria-multiselectable with each pick aria-selected.",
-    "With rowJoin, the slim join row is hidden from screen readers and the lower row's first cell carries visually hidden words naming both rows, like Row 1 AND row 2.",
-    "A suggestions cell with choices is a button named like any cell (Value, row 2: Local, National) with aria-haspopup listbox."
+    "With rowJoin, each join is a button named for both rows and what it switches to, like Row 1 AND row 2. Switch to OR; read only, the same words are visually hidden text beside the badge. The bracket is drawn with CSS and says nothing, since the joins already name the groups. The rail's header is named Joins.",
+    "A suggestions cell with choices is a button named like any cell (Value, row 2: Local, National) with aria-haspopup listbox.",
+    "With canMoveRows, Move row 2 up and Move row 2 down are kit Buttons (or More menu items) named that way."
   ],
   "snippet": "<DataGrid\n  label=\"Conditions\"\n  columns={[\n    { key: \"field\", header: \"Field\", type: \"formula\", fields: accountFields },\n    { key: \"condition\", header: \"Condition\", type: \"select\", options: conditions, width: \"200px\" },\n    { key: \"value\", header: \"Value\" },\n  ]}\n  rows={rules}\n  onRowsChange={setRules}\n  canAddRows\n  canRemoveRows\n/>",
   "examples": [
@@ -304,7 +312,7 @@
     },
     {
       "title": "Joined conditions",
-      "usage": "Usage rule conditions: each row joins the next with AND on the line between them. Value is a text column with suggestions from the sample file for the field the row picked (call_type: Local, National, International, SMS, Roaming, PRS; destination_zone: 1, 2, 3, 9), and multiple, so In takes several, stored as Local, National. People can still type a value of their own.",
+      "usage": "Usage rule conditions: (1 AND 2) OR (3 AND 4) OR 5 OR (6 AND 7). The rail beside the rows brackets each AND group; click a badge to switch it. Move up and Move down (in the More menu) bring rows of one group together. Value is a text column with suggestions from the sample file for the field the row picked, and multiple, so In takes several, stored as Local, National.",
       "items": [
         {
           "props": {
@@ -312,6 +320,26 @@
             "columns": "{ruleColumns}",
             "defaultRows": "{ruleRows}",
             "rowJoin": "{ruleJoin}",
+            "canInsertRows": true,
+            "canRemoveRows": true,
+            "canDeleteRows": true,
+            "inlineActions": true,
+            "insertLabel": "Add condition",
+            "canMoveRows": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "Joined conditions, join column",
+      "usage": "The same rule with a Join column after # instead of the rail: Where on the first row, then AND or OR on each row for how it joins the row above. Use it when the join should read as part of each row, like a filter builder.",
+      "items": [
+        {
+          "props": {
+            "label": "Conditions",
+            "columns": "{ruleColumns}",
+            "defaultRows": "{ruleRows}",
+            "rowJoin": "{ruleJoinColumn}",
             "canInsertRows": true,
             "canRemoveRows": true,
             "canDeleteRows": true,
