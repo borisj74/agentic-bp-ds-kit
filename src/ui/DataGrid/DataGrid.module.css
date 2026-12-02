@@ -24,6 +24,12 @@
    A table cell's height acts as its minimum, so formula editors can grow it. */
 .sm > tbody > tr > td { height: calc(var(--cell-height-sm) - var(--border-width-thin)); }
 .md > tbody > tr > td { height: calc(var(--cell-height-md) - var(--border-width-thin)); }
+/* The height of what fills a body cell: the row rule, or a value with the cell's 8px padding round its line,
+   whichever is more. A cell at rest, an open editor and a booting bar all take it, so a row keeps its height
+   when a cell opens for editing or closes again. */
+.table { --data-grid-cell-line: calc(var(--text-ref-cell-size) * var(--text-ref-cell-lh) + 2 * var(--space-xsmall)); }
+.table.sm { --data-grid-cell-min: max(calc(var(--cell-height-sm) - var(--border-width-thin)), var(--data-grid-cell-line)); }
+.table.md { --data-grid-cell-min: max(calc(var(--cell-height-md) - var(--border-width-thin)), var(--data-grid-cell-line)); }
 
 /* Columns are at least 160 wide; hug columns (# and the actions) are only as wide as their content. */
 .fill { min-width: var(--data-grid-column-min); }
@@ -31,10 +37,14 @@
 /* Hug cells keep their value on one line, so the column sizes to the whole value instead of one character. */
 .hugCell { white-space: nowrap; }
 .hugCell .value { overflow-wrap: normal; }
-/* While editing, the editor takes the column's width instead of pushing it open (width 0, then fill);
-   the cell only grows to a small floor so a short number and the stepper fit. */
-.hugCell.editing .control { width: 0; min-width: 100%; box-sizing: border-box; }
-.table td.hugCell.editing { min-width: var(--data-grid-edit-min); }
+/* While editing, the editor takes the column's width instead of pushing it open (width 0, then fill), in every
+   column, and a hidden copy of the cell at rest, with no height, holds the column at the width it had. So opening
+   or closing a cell never moves the column or its neighbours. A hug cell people can edit keeps a small floor at
+   rest too, so a short number and the stepper fit when it opens without the column growing then. */
+.editWrap { display: block; }
+.editWrap > .control, .editWrap > .formula { width: 0; min-width: 100%; box-sizing: border-box; }
+.sizer { display: block; height: 0; overflow: hidden; visibility: hidden; }
+.table td.hugCell:not(.readOnly) { min-width: var(--data-grid-edit-min); }
 
 /* td.x so these win over the base body cell rule (no padding, text at the start). */
 .table td.index { width: 1%; padding: 0 var(--space-small); text-align: center; color: var(--text-neutral); font-variant-numeric: tabular-nums; }
@@ -51,8 +61,7 @@
   border: 0; background: transparent; cursor: text;
   font: inherit; color: inherit; text-align: start;
 }
-.sm .cellButton { min-height: calc(var(--cell-height-sm) - var(--border-width-thin)); }
-.md .cellButton { min-height: calc(var(--cell-height-md) - var(--border-width-thin)); }
+.table .cellButton { min-height: var(--data-grid-cell-min); }
 .cellButton:hover { background: var(--bg-neutral-min-hover); }
 .cellButton:focus-visible { outline: var(--border-width-medium) solid var(--outline-brand); outline-offset: calc(var(--border-width-medium) * -1); }
 .value { min-width: 0; overflow-wrap: anywhere; }
@@ -69,7 +78,12 @@
 
 /* Editing: the cell turns white and holds the kit editor. */
 .table td.editing { background: var(--surface-flat); }
-.control { display: block; padding: var(--space-xxsmall) var(--space-xsmall); }
+/* A field in a cell (Select, DatePicker, or the Input of an open cell) sits centred in the same height as a cell
+   at rest, so opening a cell or tabbing between fields never changes the row's height. */
+.control {
+  box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+  min-height: var(--data-grid-cell-min); padding: var(--space-xxsmall) var(--space-xsmall);
+}
 .formula { display: flex; flex-direction: column; gap: var(--space-xxsmall); padding: var(--space-xsmall); }
 .done { display: flex; justify-content: flex-end; }
 
@@ -118,7 +132,7 @@
 
 /* Grouped rows: the first cell holds the group's toggle, and each level under a group sits one toggle further in. */
 .group { display: flex; align-items: center; padding-inline-start: calc(var(--data-grid-depth, 0) * var(--space-xlarge)); }
-.group > .value, .group > .cellButton { flex: 1; min-width: 0; }
+.group > .value, .group > .cellButton, .group > .editWrap { flex: 1; min-width: 0; }
 .groupSpace { flex: none; width: var(--space-xlarge); }
 /* The header's group toggle sits on the header line like the title beside it: its box stretches to the
    HeaderCell's height and carries the same line, so the line runs unbroken across the whole header. */
@@ -171,9 +185,7 @@
 .bootCell { box-sizing: border-box; display: flex; align-items: center; width: 100%; padding: 0 var(--space-small); }
 /* A body cell is as tall as the row rule, or as a value with the cell's 8px padding round its line, whichever is
    more — that is what holds a ready sm row at 38 rather than 36 — so a booting row is the height a ready one is. */
-.bootCell { --data-grid-boot-line: calc(var(--text-ref-cell-size) * var(--text-ref-cell-lh) + 2 * var(--space-xsmall)); }
-.sm .bootCell { min-height: max(calc(var(--cell-height-sm) - var(--border-width-thin)), var(--data-grid-boot-line)); }
-.md .bootCell { min-height: max(calc(var(--cell-height-md) - var(--border-width-thin)), var(--data-grid-boot-line)); }
+.table .bootCell { min-height: var(--data-grid-cell-min); }
 .numeric .bootCell { justify-content: flex-end; }
 /* The # column is as wide as its digit, in the cell's own font, so it does not narrow while it is a bar. */
 .bootIndex { display: flex; justify-content: center; min-width: 1ch; }
@@ -244,4 +256,3 @@
 /* A suggestions cell at rest is a Select field. In a hug column it takes the column's width rather than pushing it
    open (width 0, then fill), with the same floor an open hug cell has, so a long list of picks ends in an ellipsis. */
 .hugCell .suggestControl { width: 0; min-width: 100%; box-sizing: border-box; }
-.table td.hugCell.suggestCell { min-width: var(--data-grid-edit-min); }
