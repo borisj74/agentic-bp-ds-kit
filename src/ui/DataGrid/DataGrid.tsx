@@ -15,6 +15,8 @@ import { FormulaEditor, type FormulaField } from "../FormulaEditor/FormulaEditor
 import { HeaderCell, type HeaderCellLine } from "../HeaderCell/HeaderCell";
 import { Icon } from "../Icon/Icon";
 import { Input } from "../Input/Input";
+// A suggestions cell at rest is drawn as the Select field: Input's field box with Dropdown's field trigger.
+import field from "../Input/Input.module.css";
 import { Link } from "../Link/Link";
 import { BOOT_ROWS_MAX, skeletonBarWidth, useFieldSkeleton } from "../LoadingLine/boot";
 import { Select, type SelectOption } from "../Select/Select";
@@ -453,7 +455,7 @@ export function DataGrid({
     const cls = [
       type === "number" ? styles.numeric : "", isEditing ? styles.editing : "", readOnly ? styles.readOnly : "", col.hug ? styles.hugCell : "",
       col.key === firstKey ? pin : "", status?.tint && !isEditing ? styles[`tint-${status.intent}`] : "",
-      join ? styles.joined : "",
+      join ? styles.joined : "", !isEditing && !readOnly && type === "text" && col.suggestions ? styles.suggestCell : "",
     ].join(" ");
     // The status mark sits after the value; its label is read out with the value.
     const mark = status && (
@@ -517,6 +519,22 @@ export function DataGrid({
       body = (
         <span className={styles.control}>
           <Input size="sm" hideLabel label={name} type={type === "number" ? "number" : "text"} placeholder={col.placeholder} value={draft} onChange={setDraft} />
+        </span>
+      );
+    } else if (type === "text" && col.suggestions && col.suggestions(row).length > 0) {
+      // A text cell with choices for this row reads as a dropdown at rest: the Select field's box, value and chevron,
+      // at the select cells' size. Opening it gives the same Input and list as any suggestions cell.
+      body = (
+        <span className={[styles.control, styles.suggestControl].join(" ")}>
+          <span className={[menu.rootField, field.sm].join(" ")}>
+            <button
+              type="button" className={[field.field, menu.fieldTrigger].join(" ")} aria-haspopup="listbox"
+              aria-label={`${name}: ${value || "empty"}${status ? `, ${status.label}` : ""}`} onClick={() => open(row, col)}
+            >
+              <span className={[menu.fieldText, value ? "" : menu.fieldMuted].join(" ")}>{value || col.placeholder || "Select"}</span>
+              <Icon name="expand_more" size="sm" className={menu.fieldIcon} />
+            </button>
+          </span>
         </span>
       );
     } else {

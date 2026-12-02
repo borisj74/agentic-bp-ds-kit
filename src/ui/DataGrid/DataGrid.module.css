@@ -199,3 +199,7 @@
 
 /* Suggestions under a text cell: the arrow keys' place in the kit menu, drawn as the menu's own hover. */
 .activeChoice[role="option"] { background: var(--bg-neutral-min-hover); color: var(--text-neutral-strong); }
+/* A suggestions cell at rest is a Select field. In a hug column it takes the column's width rather than pushing it
+   open (width 0, then fill), with the same floor an open hug cell has, so a long list of picks ends in an ellipsis. */
+.hugCell .suggestControl { width: 0; min-width: 100%; box-sizing: border-box; }
+.table td.hugCell.suggestCell { min-width: var(--data-grid-edit-min); }

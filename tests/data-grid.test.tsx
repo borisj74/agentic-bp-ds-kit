@@ -528,6 +528,19 @@ describe("DataGrid rowJoin and suggestions", () => {
     expect(document.querySelectorAll("tbody tr")).toHaveLength(RULES.length);
   });
 
+  it("draws a cell with choices as a dropdown at rest, and one without as plain text", () => {
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} />);
+    const withChoices = screen.getByRole("button", { name: "Value, row 2: 1" });
+    expect(withChoices).toHaveAttribute("aria-haspopup", "listbox");
+    expect(withChoices.textContent).toContain("expand_more");
+    // duration has no sample values: the plain cell, no chevron.
+    const plain = screen.getByRole("button", { name: "Value, row 3: 60" });
+    expect(plain).not.toHaveAttribute("aria-haspopup");
+    expect(plain.textContent).not.toContain("expand_more");
+    // A column without suggestions is untouched.
+    expect(screen.getByRole("button", { name: "Condition, row 2: in" }).textContent).not.toContain("expand_more");
+  });
+
   it("lists the row's own choices under the open cell, as a combobox", async () => {
     const user = userEvent.setup();
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} />);
