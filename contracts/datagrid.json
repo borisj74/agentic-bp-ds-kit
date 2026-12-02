@@ -205,7 +205,7 @@
       "type": "DataGridRowJoin",
       "itemShape": "{ key: string; display?: \"rail\" | \"column\"; readOnly?: boolean; firstLabel?: string }",
       "noteForFigma": true,
-      "note": "How each row joins the row above it, as in rule conditions. key names the row field that holds \"and\" or \"or\" (anything else reads as AND, so a new row joins with AND; row 1's is ignored). AND binds first: rows chained by AND are one group and OR starts the next, so 1 AND 2 OR 3 reads (1 AND 2) OR 3. display rail (the default) puts a 48px margin before the rows, with no fill of its own, that scrolls away under the pinned columns: a bracket wraps each group of two or more rows, and a kit Badge sits on every seam between two rows, AND in info and OR hollow. The bracket is drawn from the joins, never set by hand. display column puts a Join column after # instead: Where (firstLabel) on the first row and the badge on the rest. Clicking a badge switches it between AND and OR; readOnly shows it without switching, like a rule set to All rows. A group only wraps rows that touch: to join rows that sit apart, move them together with canMoveRows."
+      "note": "How each row joins the row above it, as in rule conditions. key names the row field that holds \"and\" or \"or\" (anything else reads as AND, so a new row joins with AND; row 1's is ignored). AND binds first: rows chained by AND are one group and OR starts the next, so 1 AND 2 OR 3 reads (1 AND 2) OR 3. display rail (the default) puts a 48px margin before the rows, with no fill of its own, that scrolls away under the pinned columns: a bracket wraps each group of two or more rows, and a kit Badge sits on every seam between two rows, AND in info and OR hollow. The bracket is drawn from the joins, never set by hand. display column puts a Join column after # instead: Where (firstLabel) on the first row and the badge on the rest. Each badge is a switch: an AND badge separates the two rows (sets OR) and an OR badge joins them (sets AND). On the switch's own hover or focus, an AND badge turns into an unlink icon and an OR badge into a link icon, with a kit Tooltip naming the action (Separate rows 3 and 4, Join rows 2 and 3); with the pointer anywhere on a group's rows, its bracket darkens and every AND seam in it shows the unlink icon. readOnly shows the badges without switching, like a rule set to All rows. A group only wraps rows that touch: to join rows that sit apart, move them together with canMoveRows."
     }
   },
   "useWhen": [
@@ -238,7 +238,7 @@
     "Delete opens a kit AlertDialog: it holds focus until the person cancels or confirms, and Cancel has focus first.",
     "With selectable, each row starts with a kit Checkbox named Select and the row's first value (or rowLabel's), like Select Gold plan, and the header holds a select-all kit HeaderCell checkbox that reads mixed when only some rows are ticked. Ticked rows carry aria-selected.",
     "With suggestions, the open cell's kit Input is a combobox (aria-autocomplete list) that controls a listbox of options in the kit menu panel; the arrow keys move aria-activedescendant through them while focus stays in the field, Enter picks the active one (or saves what is typed when none is), and a multiple list is aria-multiselectable with each pick aria-selected.",
-    "With rowJoin, each join is a button named for both rows and what it switches to, like Row 1 AND row 2. Switch to OR; read only, the same words are visually hidden text beside the badge. The bracket is drawn with CSS and says nothing, since the joins already name the groups. The rail's header is named Joins.",
+    "With rowJoin, each join is a button named for both rows, the join and its action, like Row 1 AND row 2. Separate rows 1 and 2; its Tooltip gives the action again as its description, and it shows on keyboard focus too, so the unlink is never hover-only; read only, the same words are visually hidden text beside the badge. The bracket is drawn with CSS and says nothing, since the joins already name the groups. The rail's header is named Joins.",
     "A suggestions cell with choices is a button named like any cell (Value, row 2: Local, National) with aria-haspopup listbox.",
     "With canMoveRows, Move row 2 up and Move row 2 down are kit Buttons (or More menu items) named that way."
   ],
@@ -312,7 +312,7 @@
     },
     {
       "title": "Joined conditions",
-      "usage": "Usage rule conditions: (1 AND 2) OR (3 AND 4) OR 5 OR (6 AND 7). The rail beside the rows brackets each AND group; click a badge to switch it. Move up and Move down (in the More menu) bring rows of one group together. Value is a text column with suggestions from the sample file for the field the row picked, and multiple, so In takes several, stored as Local, National.",
+      "usage": "Usage rule conditions: (1 AND 2) OR (3 AND 4) OR 5 OR (6 AND 7). The rail beside the rows brackets each AND group; hover a group to see an unlink on each AND seam, and click it to separate the rows (an OR badge joins them). Move up and Move down (in the More menu) bring rows of one group together. Value is a text column with suggestions from the sample file for the field the row picked, and multiple, so In takes several, stored as Local, National.",
       "items": [
         {
           "props": {

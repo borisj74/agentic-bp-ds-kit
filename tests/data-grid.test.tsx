@@ -509,9 +509,9 @@ describe("DataGrid rowJoin and suggestions", () => {
     expect(screen.getByRole("columnheader", { name: "Joins" })).toBeInTheDocument();
     // Row 1 joins nothing above it, so its rail cell is empty.
     expect(railOf(bodyRows()[0]).textContent).toBe("");
-    expect(screen.getByRole("button", { name: "Row 1 AND row 2. Switch to OR" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Row 1 AND row 2. Separate rows 1 and 2" })).toBeInTheDocument();
     // Case does not matter: OR reads as or.
-    expect(screen.getByRole("button", { name: "Row 2 OR row 3. Switch to AND" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Row 2 OR row 3. Join rows 2 and 3" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Row \d (AND|OR) row \d/ })).toHaveLength(JOINED.length - 1);
     // The rail comes before #.
     expect(bodyRows()[1].querySelectorAll("td")[1].textContent).toBe("2");
@@ -526,10 +526,24 @@ describe("DataGrid rowJoin and suggestions", () => {
     expect(ends).toEqual(["down", "up", "down", "up", "none"]);
   });
 
+  it("marks the AND group under the pointer, so its seams show unlink, and clears it on leave", async () => {
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={JOINED} rowJoin={{ key: "join" }} />);
+    const hot = () => bodyRows().map((tr) => railOf(tr).className.includes("groupHot"));
+    await userEvent.hover(bodyRows()[3]);
+    expect(hot()).toEqual([false, false, true, true, false]);
+    await userEvent.unhover(document.querySelector("tbody")!);
+    expect(hot()).toEqual([false, false, false, false, false]);
+  });
+
+  it("names the action in a tooltip on the switch", () => {
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={JOINED} rowJoin={{ key: "join" }} />);
+    expect(screen.getByRole("button", { name: /^Row 3 AND row 4/ })).toHaveAccessibleDescription("Separate rows 3 and 4");
+  });
+
   it("switches a join when its badge is clicked, and the bracket follows", async () => {
     const onRowsChange = vi.fn();
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={JOINED} rowJoin={{ key: "join" }} onRowsChange={onRowsChange} />);
-    await userEvent.click(screen.getByRole("button", { name: "Row 2 OR row 3. Switch to AND" }));
+    await userEvent.click(screen.getByRole("button", { name: "Row 2 OR row 3. Join rows 2 and 3" }));
     expect(onRowsChange).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id: "c", join: "and" })]));
     // a, b, c, d are now one group.
     expect(railOf(bodyRows()[2]).className).toMatch(/railUp.*railDown|railDown.*railUp/);
@@ -537,7 +551,7 @@ describe("DataGrid rowJoin and suggestions", () => {
 
   it("shows the joins without switching them when read only", () => {
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={JOINED} rowJoin={{ key: "join", readOnly: true }} />);
-    expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Separate|Join rows/ })).toBeNull();
     expect(screen.getByText("Row 1 AND row 2")).toBeInTheDocument();
   });
 
@@ -547,7 +561,7 @@ describe("DataGrid rowJoin and suggestions", () => {
     const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
     expect(heads.slice(0, 3)).toEqual(["#", "Join", "Collector field"]);
     expect(bodyRows()[0].querySelectorAll("td")[1].textContent).toBe("Where");
-    expect(within(bodyRows()[2]).getByRole("button", { name: "Row 2 OR row 3. Switch to AND" })).toBeInTheDocument();
+    expect(within(bodyRows()[2]).getByRole("button", { name: "Row 2 OR row 3. Join rows 2 and 3" })).toBeInTheDocument();
   });
 
   it("draws no rail without rowJoin, and keeps # and the inline actions", () => {

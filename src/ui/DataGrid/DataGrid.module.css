@@ -221,6 +221,19 @@
 .joinChip { display: inline-flex; line-height: 0; }
 .joinSwitch { padding: 0; border: 0; background: none; border-radius: var(--radius-full); cursor: pointer; }
 .joinSwitch:focus-visible { outline: var(--border-width-medium) solid var(--outline-brand); outline-offset: var(--border-width-thin); }
+/* The switch's other face: a pill as tall as the badge with a link_off (AND) or link (OR) icon. It shows on the
+   switch's own hover or focus, and on every AND seam of the group the pointer is over, whose bracket darkens. */
+.joinIcon {
+  display: none; align-items: center; justify-content: center;
+  height: var(--badge-height-sm); padding: 0 var(--space-xsmall); border-radius: var(--radius-full);
+  border: var(--border-width-thin) solid var(--border-brand); background: var(--surface-flat); color: var(--icon-brand);
+}
+.joinSwitch:hover .joinIcon, .joinSwitch:focus-visible .joinIcon,
+.groupHot .joinSwitch[data-join="and"] .joinIcon { display: inline-flex; }
+.joinSwitch:hover .joinBadge, .joinSwitch:focus-visible .joinBadge,
+.groupHot .joinSwitch[data-join="and"] .joinBadge { display: none; }
+.joinSwitch:hover .joinIcon { border-color: var(--border-brand-hover); }
+.rail.groupHot::before, .rail.groupHot::after { border-color: var(--border-brand); }
 /* rowJoin display column: a Join column after #, Where on the first row and a badge on the rest. */
 .table td.joinCol { width: 1%; padding: 0 var(--space-small); white-space: nowrap; }
 .table .stickyJoin { position: sticky; inset-inline-start: var(--data-grid-join-offset, 0); z-index: 1; }

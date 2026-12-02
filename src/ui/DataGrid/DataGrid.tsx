@@ -151,6 +151,8 @@ export function DataGrid({
   const [innerRows, setInnerRows] = useState(defaultRows);
   const rows = rowsProp ?? innerRows;
   const [editing, setEditing] = useState<Spot | null>(null);
+  // rowJoin rail: the AND group the pointer is over, so its bracket darkens and its seams show the unlink icon.
+  const [hotGroup, setHotGroup] = useState<number | null>(null);
   const [draft, setDraftValue] = useState("");
   // The suggestion the arrow keys are on, by its place in the shown list (-1: none, so Enter saves what is typed).
   const [active, setActive] = useState(-1);
@@ -476,7 +478,9 @@ export function DataGrid({
   // rowJoin: each row holds how it joins the row above it. Anything but "or" reads as AND, so a new row joins with AND.
   const joinOf = (row: DataGridRow | undefined): DataGridJoin =>
     rowJoin && (row?.[rowJoin.key] ?? "").trim().toLowerCase() === "or" ? "or" : "and";
-  // The join between a row and the one above it: a kit Badge, AND in info (faint) and OR hollow, that switches when clicked.
+  // The join between a row and the one above it: a kit Badge, AND in info (faint) and OR hollow. Editable, it is a
+  // button that flips the join: on its own hover or focus, or while the pointer is over its AND group, an AND badge
+  // turns into an unlink icon (Separate) and an OR badge into a link icon (Join), with a Tooltip naming the action.
   const joinChip = (row: DataGridRow, above: number, n: number) => {
     const j = joinOf(row);
     const word = j === "and" ? "AND" : "OR";
@@ -484,14 +488,18 @@ export function DataGrid({
     if (rowJoin?.readOnly) {
       return <span className={styles.joinChip}><span aria-hidden="true">{badge}</span><span className={styles.srOnly}>{`Row ${above} ${word} row ${n}`}</span></span>;
     }
+    const action = j === "and" ? `Separate rows ${above} and ${n}` : `Join rows ${above} and ${n}`;
     return (
-      <button
-        type="button" className={[styles.joinChip, styles.joinSwitch].join(" ")}
-        aria-label={`Row ${above} ${word} row ${n}. Switch to ${j === "and" ? "OR" : "AND"}`}
-        onClick={() => rowJoin && setValue(row.id, rowJoin.key, j === "and" ? "or" : "and")}
-      >
-        <span aria-hidden="true">{badge}</span>
-      </button>
+      <Tooltip content={action} position="right">
+        <button
+          type="button" className={[styles.joinChip, styles.joinSwitch].join(" ")} data-join={j}
+          aria-label={`Row ${above} ${word} row ${n}. ${action}`}
+          onClick={() => rowJoin && setValue(row.id, rowJoin.key, j === "and" ? "or" : "and")}
+        >
+          <span aria-hidden="true" className={styles.joinBadge}>{badge}</span>
+          <span aria-hidden="true" className={styles.joinIcon}><Icon name={j === "and" ? "link_off" : "link"} size="xs" /></span>
+        </button>
+      </Tooltip>
     );
   };
   const cell = (row: DataGridRow, n: number, col: DataGridColumn) => {
@@ -742,6 +750,10 @@ export function DataGrid({
   // rowJoin: the rows in the order they are drawn, so each finds the row shown above and below it.
   const shown = rows.filter((r) => !hidden(r.id));
   const shownAt = new Map(shown.map((r, p) => [r.id, p]));
+  // Each shown row's AND group: an OR seam starts the next one.
+  const groupOf: number[] = [];
+  shown.forEach((r, p) => groupOf.push(p === 0 ? 0 : groupOf[p - 1] + (joinOf(r) === "or" ? 1 : 0)));
+  const hoverable = railed && !rowJoin?.readOnly;
   return (
     <div {...inspect("DataGrid")} className={styles.grid} data-data-grid="">
       <div ref={wrapRef} className={styles.wrap}>
@@ -789,7 +801,7 @@ export function DataGrid({
               {actionColumn && <th scope="col" className={styles.hug}>{head(<HeaderCell size={size} line={line} />)}<span className={styles.srOnly}>Actions</span></th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody onMouseLeave={hoverable ? () => setHotGroup(null) : undefined}>
             {rows.length === 0 ? (
               <tr><td colSpan={span} className={styles.empty}>{emptyLabel}</td></tr>
             ) : rows.map((row, i) => {
@@ -802,6 +814,7 @@ export function DataGrid({
               const aboveN = prev ? rows.indexOf(prev) + 1 : 0;
               const joinUp = Boolean(prev) && joinOf(row) === "and";
               const joinDown = Boolean(after) && joinOf(after) === "and";
+              const group = groupOf[p] ?? 0;
               const content = details.get(row.id);
               const isOpen = hasDetail(row.id) && expanded.includes(row.id);
               const detailId = `${uid}-detail-${row.id}`;
@@ -810,9 +823,9 @@ export function DataGrid({
               const name = (rowLabel ?? firstKey) ? row[(rowLabel ?? firstKey) as string] : "";
               return (
               <Fragment key={row.id}>
-              <tr aria-selected={selectable ? on : undefined}>
+              <tr aria-selected={selectable ? on : undefined} onMouseEnter={hoverable ? () => setHotGroup(group) : undefined}>
                 {railed && (
-                  <td className={[styles.rail, joinUp ? styles.railUp : "", joinDown ? styles.railDown : ""].join(" ")}>
+                  <td className={[styles.rail, joinUp ? styles.railUp : "", joinDown ? styles.railDown : "", hotGroup === group && (joinUp || joinDown) ? styles.groupHot : ""].join(" ")}>
                     {prev && <span className={styles.seam}>{joinChip(row, aboveN, i + 1)}</span>}
                   </td>
                 )}
