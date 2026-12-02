@@ -199,7 +199,7 @@
     "rowJoin": {
       "type": "function",
       "noteForFigma": true,
-      "note": "(row: DataGridRow, index: number) => string | undefined. How each row joins the next, like AND or OR in rule conditions: the label is a kit Badge (size sm, neutral) on the line between this row and the one under it, at the start of the first column. undefined draws none, and the last row has none since nothing follows it. A screen reader hears it with the lower row, as Row 1 AND row 2. Keep the words short: AND, OR, THEN."
+      "note": "(row: DataGridRow, index: number) => string | undefined. How each row joins the next, like AND or OR in rule conditions: the label is a kit Badge (size sm, neutral, faint) on the line between this row and the one under it. With rowNumbers it sits in the # gutter, which widens to hold it, so it reads 1 · AND · 2 and covers no cell; without row numbers it sits at the start of the first column. undefined draws none, and the last row has none since nothing follows it. A screen reader hears it with the lower row, as Row 1 AND row 2. Keep the words short: AND, OR, THEN."
     }
   },
   "useWhen": [

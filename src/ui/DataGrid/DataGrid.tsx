@@ -444,6 +444,15 @@ export function DataGrid({
     commit(rows.map((r) => ({ ...r, [col.key]: value })));
   };
 
+  // How the row above joins this one, on the line between them. The badge is drawn; the words a screen reader hears
+  // name both rows, so the join is read with the row it leads into. With row numbers it sits in the # gutter, so it
+  // never covers a cell; without them, at the start of the first column.
+  const joinMark = (join: { label: string; from: number }, n: number) => (
+    <span className={styles.join}>
+      <span aria-hidden="true"><Badge size="sm" emphasis="faint">{join.label}</Badge></span>
+      <span className={styles.srOnly}>{`Row ${join.from} ${join.label} row ${n}`}</span>
+    </span>
+  );
   const cell = (row: DataGridRow, n: number, col: DataGridColumn, join?: { label: string; from: number }) => {
     const value = row[col.key] ?? "";
     const name = `${col.header}, row ${n}`;
@@ -565,14 +574,7 @@ export function DataGrid({
         key={col.key} data-cell={`${row.id}:${col.key}`} className={cls}
         onKeyDown={isEditing ? onEditorKey(col) : undefined} onBlur={isEditing ? onEditorBlur(col) : undefined}
       >
-        {join && (
-          // How the row above joins this one, on the line between them. The badge is drawn; the words a screen
-          // reader hears name both rows, so the join is read with the row it leads into.
-          <span className={styles.join}>
-            <span aria-hidden="true"><Badge size="sm">{join.label}</Badge></span>
-            <span className={styles.srOnly}>{`Row ${join.from} ${join.label} row ${n}`}</span>
-          </span>
-        )}
+        {join && joinMark(join, n)}
         {body}
       </td>
     );
@@ -698,7 +700,7 @@ export function DataGrid({
     <div {...inspect("DataGrid")} className={styles.grid} data-data-grid="">
       <div ref={wrapRef} className={styles.wrap}>
         <table
-          ref={tableRef} className={[styles.table, styles[size]].join(" ")} aria-label={label}
+          ref={tableRef} className={[styles.table, styles[size], rowJoin && rowNumbers ? styles.joins : ""].join(" ")} aria-label={label}
           style={{ "--data-grid-select-offset": `${offsets.select}px`, "--data-grid-toggle-offset": `${offsets.toggle}px`, "--data-grid-index-offset": `${offsets.index}px`, "--data-grid-sticky-offset": `${offsets.first}px`, "--data-grid-view-width": `${offsets.view}px`, "--data-grid-detail-start": `${offsets.detailStart}px` } as CSSProperties}
         >
           <thead>
@@ -775,8 +777,13 @@ export function DataGrid({
                     )}
                   </td>
                 )}
-                {rowNumbers && <td className={[styles.index, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")}>{i + 1}</td>}
-                {columns.map((c) => cell(row, i + 1, c, c.key === firstKey ? join : undefined))}
+                {rowNumbers && (
+                  <td className={[styles.index, stickyFirstColumn ? styles.stickyIndex : "", join ? styles.joinedIndex : ""].join(" ")}>
+                    {join && joinMark(join, i + 1)}
+                    {i + 1}
+                  </td>
+                )}
+                {columns.map((c) => cell(row, i + 1, c, c.key === firstKey && !rowNumbers ? join : undefined))}
                 {actionColumn && (
                   <td className={styles.actions}>
                     <span className={styles.actionRow}>

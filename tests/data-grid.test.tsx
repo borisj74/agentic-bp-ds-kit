@@ -518,8 +518,18 @@ describe("DataGrid rowJoin and suggestions", () => {
   it("keeps # and the inline actions beside a join", () => {
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={() => "AND"} canInsertRows canRemoveRows canDeleteRows inlineActions />);
     const second = document.querySelectorAll("tbody tr")[1] as HTMLElement;
-    expect(second.querySelector("td")?.textContent).toBe("2");
+    // The join sits in the # gutter, beside the number, so it covers no cell.
+    const index = second.querySelector("td")!;
+    expect(index.textContent).toBe("ANDRow 1 AND row 22");
+    expect(within(second.querySelectorAll("td")[1] as HTMLElement).queryByText("AND")).toBeNull();
     for (const name of ["Add row below row 2", "Remove row 2", "Delete row 2"]) expect(within(second).getByRole("button", { name })).toBeInTheDocument();
+  });
+
+  it("puts the join at the start of the first column when there are no row numbers", () => {
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={RULES} rowJoin={() => "OR"} rowNumbers={false} />);
+    const first = document.querySelectorAll("tbody tr")[1].querySelector("td") as HTMLElement;
+    expect(within(first).getByText("Row 1 OR row 2")).toBeInTheDocument();
+    expect(within(first).getByRole("button", { name: "Collector field, row 2: destination_zone" })).toBeInTheDocument();
   });
 
   it("draws no join while booting", () => {
