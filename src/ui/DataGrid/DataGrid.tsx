@@ -1,20 +1,28 @@
 "use client";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AlertDialog } from "../AlertDialog/AlertDialog";
+import { Badge } from "../Badge/Badge";
 import { Button } from "../Button/Button";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { Count } from "../Count/Count";
 import { DatePicker, formatDate } from "../DatePicker/DatePicker";
+import { usePortalDensity } from "../Density/Density";
 import { Dropdown } from "../Dropdown/Dropdown";
+// A text cell's suggestions open in the kit's own menu panel, the one Dropdown and Select draw.
+import menu from "../Dropdown/Dropdown.module.css";
 import { FormulaEditor, type FormulaField } from "../FormulaEditor/FormulaEditor";
 import { HeaderCell, type HeaderCellLine } from "../HeaderCell/HeaderCell";
 import { Icon } from "../Icon/Icon";
 import { Input } from "../Input/Input";
+// A suggestions cell at rest is drawn as the Select field: Input's field box with Dropdown's field trigger.
+import field from "../Input/Input.module.css";
 import { Link } from "../Link/Link";
 import { BOOT_ROWS_MAX, skeletonBarWidth, useFieldSkeleton } from "../LoadingLine/boot";
 import { Select, type SelectOption } from "../Select/Select";
 import { Skeleton } from "../Skeleton/Skeleton";
 import { Tooltip } from "../Tooltip/Tooltip";
+import { carryTheme } from "../Tooltip/useFloating";
 import styles from "./DataGrid.module.css";
 import { inspect } from "../inspect";
 
@@ -35,9 +43,21 @@ export interface DataGridColumn {
   onCalculate?: (formula: string) => string;
   setForAll?: boolean;
   opensDetail?: boolean;
+  suggestions?: (row: DataGridRow) => string[];
+  multiple?: boolean | ((row: DataGridRow) => boolean);
 }
 export type DataGridRow = { id: string } & Record<string, string>;
-export type DataGridRowAction = "insert" | "remove" | "delete";
+export type DataGridRowAction = "insert" | "remove" | "delete" | "moveUp" | "moveDown";
+// How a row joins the row above it, as in rule conditions: AND binds first, so rows chained by AND form a group and
+// OR starts the next one.
+export type DataGridJoin = "and" | "or";
+export type DataGridRowJoinDisplay = "rail" | "column";
+export interface DataGridRowJoin {
+  key: string;
+  display?: DataGridRowJoinDisplay;
+  readOnly?: boolean;
+  firstLabel?: string;
+}
 export type DataGridStatusIntent = "success" | "warning" | "danger" | "info" | "neutral";
 // A mark after a cell's value, like posted or not posted, and (tint) a faint fill of its colour across the cell.
 export interface DataGridCellStatus { intent: DataGridStatusIntent; label: string; icon?: string; tint?: boolean }
@@ -86,12 +106,23 @@ export interface DataGridProps {
   onCellLink?: (row: DataGridRow, key: string) => void;
   totalRow?: DataGridRow;
   legend?: DataGridLegendItem[];
+  rowJoin?: DataGridRowJoin;
+  canMoveRows?: boolean;
 }
 
 // How many rows a booting grid stands in for when it has none yet, the same three a booting Table draws: enough to
 // read as a grid without claiming a length it does not know. A grid that already has its rows boots at the length
 // it has, up to BOOT_ROWS_MAX, so the page keeps its height without animating rows below the fold.
 const BOOT_ROWS = 3;
+// The gap between the cell and its suggestions, the same 4px a Dropdown leaves under its trigger.
+const MENU_GAP = 4;
+
+// A multiple text cell holds its picks as one comma-separated string, like "Local, National".
+const splitList = (v: string) => v.split(",").map((s) => s.trim()).filter(Boolean);
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// multiple is on for the whole column, or row by row (like only the rows whose condition is In).
+const isMultiple = (col: DataGridColumn | undefined, row: DataGridRow | undefined) =>
+  Boolean(col?.suggestions && row && (typeof col.multiple === "function" ? col.multiple(row) : col.multiple));
 
 type Spot = { row: string; key: string };
 const spotSelector = (s: Spot) => `[data-cell="${CSS.escape(`${s.row}:${s.key}`)}"]`;
@@ -105,7 +136,7 @@ export function DataGrid({
   emptyLabel = "No rows yet.", label = "Data grid", stickyFirstColumn = true,
   detail, detailCount, expanded: expandedProp, defaultExpanded = [], onExpandedChange,
   rowParent, collapsed: collapsedProp, defaultCollapsed = [], onCollapsedChange,
-  cellStatus, cellReadOnly, cellLink, onCellLink, totalRow, legend,
+  cellStatus, cellReadOnly, cellLink, onCellLink, totalRow, legend, rowJoin, canMoveRows = false,
 }: DataGridProps) {
   // A surrounding Density changes the row through the density tokens, not the size.
   const size = ownSize ?? "md";
@@ -120,7 +151,16 @@ export function DataGrid({
   const [innerRows, setInnerRows] = useState(defaultRows);
   const rows = rowsProp ?? innerRows;
   const [editing, setEditing] = useState<Spot | null>(null);
-  const [draft, setDraft] = useState("");
+  // rowJoin rail: the AND group the pointer is over, so its bracket darkens and its seams show the unlink icon.
+  const [hotGroup, setHotGroup] = useState<number | null>(null);
+  const [draft, setDraftValue] = useState("");
+  // The suggestion the arrow keys are on, by its place in the shown list (-1: none, so Enter saves what is typed).
+  const [active, setActive] = useState(-1);
+  const setDraft = (v: string) => { setDraftValue(v); setActive(-1); };
+  const menuRef = useRef<HTMLDivElement>(null);
+  // A multiple suggestions cell opens with its caret after its list, so the next pick adds rather than replaces.
+  const caretAtEnd = useRef(false);
+  const density = usePortalDensity();
   // Rows with a detail open, by id.
   const [innerExpanded, setInnerExpanded] = useState(defaultExpanded);
   const expanded = expandedProp ?? innerExpanded;
@@ -172,32 +212,36 @@ export function DataGrid({
   // Pinned columns sit one after another: the expand toggle, then #, then the first column, so each needs the
   // widths before it as its offset. An open detail is as wide as the visible grid, so it stays in view too.
   const wrapRef = useRef<HTMLDivElement>(null);
+  // rowJoin: a join column sits after #, so it pushes the first column on. The rail in the margin is not pinned: it
+  // scrolls away under the pinned columns, like the page margin it stands for.
+  const joinColRef = useRef<HTMLTableCellElement>(null);
   const selectRef = useRef<HTMLTableCellElement>(null);
   const toggleRef = useRef<HTMLTableCellElement>(null);
   const indexRef = useRef<HTMLTableCellElement>(null);
   // The opensDetail column's header: an open detail lines up under it (see detailStart below).
   const detailColRef = useRef<HTMLTableCellElement>(null);
-  const [offsets, setOffsets] = useState({ select: 0, toggle: 0, index: 0, first: 0, view: 0, detailStart: 0 });
+  const [offsets, setOffsets] = useState({ select: 0, toggle: 0, index: 0, join: 0, first: 0, view: 0, detailStart: 0 });
   useLayoutEffect(() => {
     const wrap = wrapRef.current;
     const measure = () => {
       // Pinned columns sit side by side: the row ticks, the detail toggle, then #, then the first column.
+      const joinCol = joinColRef.current?.getBoundingClientRect().width ?? 0;
       const select = selectRef.current?.getBoundingClientRect().width ?? 0;
       const toggle = toggleRef.current?.getBoundingClientRect().width ?? 0;
       const index = indexRef.current?.getBoundingClientRect().width ?? 0;
       const view = wrap?.clientWidth ?? 0;
       // Where the opensDetail column starts in the visible part of the grid, so a detail can sit under it.
       const detailStart = Math.max(0, (detailColRef.current?.offsetLeft ?? 0) - (wrap?.scrollLeft ?? 0));
-      const next = { select: 0, toggle: select, index: select + toggle, first: select + toggle + index, view, detailStart };
-      setOffsets((old) => (old.select === next.select && old.toggle === next.toggle && old.index === next.index && old.first === next.first && old.view === next.view && old.detailStart === next.detailStart ? old : next));
+      const next = { select: 0, toggle: select, index: select + toggle, join: select + toggle + index, first: select + toggle + index + joinCol, view, detailStart };
+      setOffsets((old) => ((Object.keys(next) as (keyof typeof next)[]).every((k) => old[k] === next[k]) ? old : next));
     };
     measure();
     wrap?.addEventListener("scroll", measure, { passive: true });
     if (typeof ResizeObserver === "undefined") return () => wrap?.removeEventListener("scroll", measure);
     const observer = new ResizeObserver(measure);
-    [wrap, tableRef.current, selectRef.current, toggleRef.current, indexRef.current, detailColRef.current].forEach((el) => el && observer.observe(el));
+    [wrap, tableRef.current, selectRef.current, toggleRef.current, indexRef.current, joinColRef.current, detailColRef.current].forEach((el) => el && observer.observe(el));
     return () => { observer.disconnect(); wrap?.removeEventListener("scroll", measure); };
-  }, [stickyFirstColumn, rowNumbers, detail, selectable]);
+  }, [stickyFirstColumn, rowNumbers, detail, selectable, rowJoin?.display, rowJoin]);
   const pin = stickyFirstColumn ? styles.sticky : "";
 
   const commit = (next: DataGridRow[]) => {
@@ -215,7 +259,7 @@ export function DataGrid({
       // Text is selected, so typing replaces it, like a spreadsheet. A formula keeps its caret at the end.
       const field = table.querySelector(spotSelector(editing))?.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
       field?.focus();
-      if (field instanceof HTMLInputElement) field.select();
+      if (field instanceof HTMLInputElement && !caretAtEnd.current) field.select();
       else if (field) field.setSelectionRange(field.value.length, field.value.length);
     } else if (returnTo.current) {
       table.querySelector(spotSelector(returnTo.current))?.querySelector<HTMLElement>("button")?.focus();
@@ -226,12 +270,19 @@ export function DataGrid({
   const open = (row: DataGridRow, col: DataGridColumn) => {
     // Opening another cell saves the one that was open.
     if (editing) save(editing);
-    setDraft(row[col.key] ?? "");
+    // A multiple cell opens ready for the next pick: its list, a comma, and the caret after it.
+    const value = row[col.key] ?? "";
+    caretAtEnd.current = isMultiple(col, row);
+    setDraft(caretAtEnd.current && value ? `${splitList(value).join(", ")}, ` : value);
     setEditing({ row: row.id, key: col.key });
   };
+  // A multiple cell saves its picks tidied: trimmed, no empty ones, joined with ", ".
+  const tidy = (spot: Spot, v: string) =>
+    isMultiple(columns.find((c) => c.key === spot.key), rows.find((r) => r.id === spot.row)) ? splitList(v).join(", ") : v;
   const save = (spot: Spot) => {
     const current = rows.find((r) => r.id === spot.row)?.[spot.key] ?? "";
-    if (draft !== current) setValue(spot.row, spot.key, draft);
+    const next = tidy(spot, draft);
+    if (next !== current) setValue(spot.row, spot.key, next);
   };
   const close = (keep: boolean, refocus: boolean) => {
     if (!editing) return;
@@ -247,7 +298,7 @@ export function DataGrid({
     commit(after === undefined ? [...rows, row] : [...rows.slice(0, after + 1), row, ...rows.slice(after + 1)]);
     // The first cell that edits in place opens, so typing can start at once.
     const first = columns.find((c) => !c.readOnly && c.type !== "select" && c.type !== "date");
-    if (first) { setDraft(""); setEditing({ row: row.id, key: first.key }); }
+    if (first) { caretAtEnd.current = false; setDraft(""); setEditing({ row: row.id, key: first.key }); }
   };
   const removeRow = (id: string) => {
     if (editing?.row === id) setEditing(null);
@@ -260,21 +311,103 @@ export function DataGrid({
     onDeleteRow?.(row);
   };
 
+  // Suggestions: a text column's choices for the open cell's row, in the kit menu panel under the cell. Free text
+  // still goes in. A single cell lists the choices that match what is typed (all of them while it holds one exactly);
+  // a multiple cell matches the part after the last comma and ticks the ones already in its list.
+  const editCol = editing ? columns.find((c) => c.key === editing.key) : undefined;
+  const editRow = editing ? rows.find((r) => r.id === editing.row) : undefined;
+  const choices = editCol?.suggestions && (editCol.type ?? "text") === "text" && editRow ? editCol.suggestions(editRow) : [];
+  const multi = isMultiple(editCol, editRow);
+  const parts = draft.split(",").map((s) => s.trim());
+  const last = multi ? parts.pop() ?? "" : draft.trim();
+  const lastIsPick = choices.some((c) => same(c, last));
+  const picks = multi ? [...parts.filter(Boolean), ...(lastIsPick ? [last] : [])] : [];
+  const term = lastIsPick ? "" : last.toLowerCase();
+  const shownChoices = choices.filter((c) => !term || c.toLowerCase().includes(term));
+  const menuOpen = shownChoices.length > 0;
+  const menuId = `${uid}-suggestions`;
+  const optionId = (i: number) => `${uid}-suggestion-${i}`;
+  const pick = (choice: string) => {
+    if (!editing) return;
+    if (!multi) {
+      // A single pick is the value: it saves, and focus goes back to the cell.
+      const current = rows.find((r) => r.id === editing.row)?.[editing.key] ?? "";
+      if (choice !== current) setValue(editing.row, editing.key, choice);
+      returnTo.current = editing;
+      setEditing(null);
+      return;
+    }
+    // A multiple pick adds the choice to the list, or takes it off if it is there; the cell stays open for more.
+    const next = picks.some((p) => same(p, choice)) ? picks.filter((p) => !same(p, choice)) : [...picks, choice];
+    setDraft(next.length ? `${next.join(", ")}, ` : "");
+  };
+
+  // The suggestion panel is portalled, like every kit menu, so the grid's sideways scroll never clips it. It sits
+  // under the open cell (above it when there is no room), at least as wide as the cell.
+  useLayoutEffect(() => {
+    const panel = menuRef.current;
+    const anchor = editing && menuOpen ? tableRef.current?.querySelector<HTMLElement>(spotSelector(editing)) : null;
+    if (!panel || !anchor) return;
+    const place = () => {
+      const r = anchor.getBoundingClientRect();
+      carryTheme(anchor, panel);
+      const h = panel.offsetHeight;
+      const below = r.bottom + MENU_GAP + h <= window.innerHeight || r.top < h + MENU_GAP;
+      panel.style.top = `${below ? r.bottom + MENU_GAP : r.top - MENU_GAP - h}px`;
+      panel.style.minWidth = `max(var(--dropdown-min-width), ${r.width}px)`;
+      const w = panel.offsetWidth;
+      panel.style.left = `${Math.min(Math.max(MENU_GAP, r.left), window.innerWidth - w - MENU_GAP)}px`;
+      panel.style.visibility = "visible";
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
+  });
+  // The open cell's Input is the combobox for its suggestions: it says the list is there and which one the arrow
+  // keys are on, while focus stays in the field so typing never stops.
+  useEffect(() => {
+    if (!editing || !choices.length) return;
+    const field = tableRef.current?.querySelector(spotSelector(editing))?.querySelector<HTMLInputElement>("input");
+    if (!field) return;
+    field.setAttribute("role", "combobox");
+    field.setAttribute("aria-autocomplete", "list");
+    field.setAttribute("aria-expanded", String(menuOpen));
+    if (menuOpen) field.setAttribute("aria-controls", menuId); else field.removeAttribute("aria-controls");
+    if (menuOpen && active >= 0) field.setAttribute("aria-activedescendant", optionId(active)); else field.removeAttribute("aria-activedescendant");
+  });
+
   const onEditorKey = (col: DataGridColumn) => (e: KeyboardEvent) => {
+    // Up and Down walk the suggestions; Enter on one picks it, and with none chosen Enter saves what is typed.
+    if (menuOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const n = shownChoices.length;
+      setActive((a) => (e.key === "ArrowDown" ? (a + 1) % n : a <= 0 ? n - 1 : a - 1));
+      return;
+    }
+    if (menuOpen && e.key === "Enter" && active >= 0 && active < shownChoices.length) {
+      e.preventDefault();
+      pick(shownChoices[active]);
+      return;
+    }
     // Menus inside the editor (Insert function, Select) mark their own Escape handled.
     if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); close(false, true); }
     else if (e.key === "Enter" && col.type !== "formula") { e.preventDefault(); close(true, true); }
   };
   // Text and number save when focus leaves the cell. Formula cells keep their portaled menus, so they only
-  // close on Done, Escape or opening another cell.
+  // close on Done, Escape or opening another cell. Focus going into the suggestions keeps the cell open.
   const onEditorBlur = (col: DataGridColumn) => (e: FocusEvent<HTMLElement>) => {
-    if (col.type === "formula" || e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    const to = e.relatedTarget as Node | null;
+    if (col.type === "formula" || e.currentTarget.contains(to) || menuRef.current?.contains(to)) return;
     close(true, false);
   };
 
-  // Add, remove and delete share one column at the end of the row.
-  const actionColumn = canInsertRows || canRemoveRows || canDeleteRows;
-  const span = columns.length + (selectable ? 1 : 0) + (toggleColumn ? 1 : 0) + (rowNumbers ? 1 : 0) + (actionColumn ? 1 : 0);
+  // Add, remove, delete and move share one column at the end of the row.
+  const actionColumn = canInsertRows || canRemoveRows || canDeleteRows || canMoveRows;
+  // rowJoin: a rail in the margin before the row (the default), or a Join column after #.
+  const railed = Boolean(rowJoin) && (rowJoin?.display ?? "rail") === "rail";
+  const joinColumn = rowJoin?.display === "column";
+  const span = columns.length + (railed ? 1 : 0) + (selectable ? 1 : 0) + (toggleColumn ? 1 : 0) + (rowNumbers ? 1 : 0) + (joinColumn ? 1 : 0) + (actionColumn ? 1 : 0);
   const firstKey = columns[0]?.key;
 
   // Two actions stand on the row and the rest go in a More menu, so the column stays the same width however many
@@ -292,12 +425,15 @@ export function DataGrid({
       canInsertRows && { id: "insert", label: insertLabel ?? `Add row below row ${i + 1}`, icon: "add" },
       canRemoveRows && { id: "remove", label: `Remove row ${i + 1}`, icon: "close" },
       canDeleteRows && { id: "delete", label: `Delete row ${i + 1}`, icon: "delete", danger: true },
+      canMoveRows && i > 0 && { id: "moveUp", label: `Move row ${i + 1} up`, icon: "arrow_upward" },
+      canMoveRows && i < rows.length - 1 && { id: "moveDown", label: `Move row ${i + 1} down`, icon: "arrow_downward" },
     ].filter((a) => a && (!own || own.includes(a.id as DataGridRowAction))) as { id: string; label: string; icon: string; danger?: boolean }[];
     return { visible: all.slice(0, visibleActions), overflow: all.slice(visibleActions) };
   };
   const runAction = (id: string, row: DataGridRow, i: number) => {
     if (id === "insert") addRow(i);
     else if (id === "remove") removeRow(row.id);
+    else if (id === "moveUp" || id === "moveDown") moveRow(i, id === "moveUp" ? -1 : 1);
     else setConfirming({ row, index: i + 1 });
   };
   // What the confirmation says. Without wording from the screen it names the row by its first column, which is
@@ -331,6 +467,41 @@ export function DataGrid({
     commit(rows.map((r) => ({ ...r, [col.key]: value })));
   };
 
+  // Moving a row swaps it with its neighbour, so rows that belong to one AND group can be brought together.
+  const moveRow = (i: number, by: number) => {
+    const j = i + by;
+    if (j < 0 || j >= rows.length) return;
+    const next = [...rows];
+    [next[i], next[j]] = [next[j], next[i]];
+    commit(next);
+  };
+  // rowJoin: each row holds how it joins the row above it. Anything but "or" reads as AND, so a new row joins with AND.
+  const joinOf = (row: DataGridRow | undefined): DataGridJoin =>
+    rowJoin && (row?.[rowJoin.key] ?? "").trim().toLowerCase() === "or" ? "or" : "and";
+  // The join between a row and the one above it: a kit Badge, AND in info (faint) and OR hollow. Editable, it is a
+  // button that flips the join: on its own hover or focus, or while the pointer is over its AND group, an AND badge
+  // turns into an unlink icon (Separate) and an OR badge into a link icon (Join), with a Tooltip naming the action.
+  const joinChip = (row: DataGridRow, above: number, n: number) => {
+    const j = joinOf(row);
+    const word = j === "and" ? "AND" : "OR";
+    const badge = <Badge size="sm" intent={j === "and" ? "info" : "hollow"} emphasis={j === "and" ? "faint" : "subtle"}>{word}</Badge>;
+    if (rowJoin?.readOnly) {
+      return <span className={styles.joinChip}><span aria-hidden="true">{badge}</span><span className={styles.srOnly}>{`Row ${above} ${word} row ${n}`}</span></span>;
+    }
+    const action = j === "and" ? `Separate rows ${above} and ${n}` : `Join rows ${above} and ${n}`;
+    return (
+      <Tooltip content={action} position="right">
+        <button
+          type="button" className={[styles.joinChip, styles.joinSwitch].join(" ")} data-join={j}
+          aria-label={`Row ${above} ${word} row ${n}. ${action}`}
+          onClick={() => rowJoin && setValue(row.id, rowJoin.key, j === "and" ? "or" : "and")}
+        >
+          <span aria-hidden="true" className={styles.joinBadge}>{badge}</span>
+          <span aria-hidden="true" className={styles.joinIcon}><Icon name={j === "and" ? "link_off" : "link"} size="xs" /></span>
+        </button>
+      </Tooltip>
+    );
+  };
   const cell = (row: DataGridRow, n: number, col: DataGridColumn) => {
     const value = row[col.key] ?? "";
     const name = `${col.header}, row ${n}`;
@@ -342,6 +513,7 @@ export function DataGrid({
     const cls = [
       type === "number" ? styles.numeric : "", isEditing ? styles.editing : "", readOnly ? styles.readOnly : "", col.hug ? styles.hugCell : "",
       col.key === firstKey ? pin : "", status?.tint && !isEditing ? styles[`tint-${status.intent}`] : "",
+!isEditing && !readOnly && type === "text" && col.suggestions ? styles.suggestCell : "",
     ].join(" ");
     // The status mark sits after the value; its label is read out with the value.
     const mark = status && (
@@ -407,6 +579,22 @@ export function DataGrid({
           <Input size="sm" hideLabel label={name} type={type === "number" ? "number" : "text"} placeholder={col.placeholder} value={draft} onChange={setDraft} />
         </span>
       );
+    } else if (type === "text" && col.suggestions && col.suggestions(row).length > 0) {
+      // A text cell with choices for this row reads as a dropdown at rest: the Select field's box, value and chevron,
+      // at the select cells' size. Opening it gives the same Input and list as any suggestions cell.
+      body = (
+        <span className={[styles.control, styles.suggestControl].join(" ")}>
+          <span className={[menu.rootField, field.sm].join(" ")}>
+            <button
+              type="button" className={[field.field, menu.fieldTrigger].join(" ")} aria-haspopup="listbox"
+              aria-label={`${name}: ${value || "empty"}${status ? `, ${status.label}` : ""}`} onClick={() => open(row, col)}
+            >
+              <span className={[menu.fieldText, value ? "" : menu.fieldMuted].join(" ")}>{value || col.placeholder || "Select"}</span>
+              <Icon name="expand_more" size="sm" className={menu.fieldIcon} />
+            </button>
+          </span>
+        </span>
+      );
     } else {
       body = (
         <button type="button" className={styles.cellButton} aria-label={`${name}: ${value || "empty"}${status ? `, ${status.label}` : ""}`} onClick={() => open(row, col)}>
@@ -452,7 +640,7 @@ export function DataGrid({
     const bodyRows = Math.min(visibleRows || BOOT_ROWS, BOOT_ROWS_MAX);
     // The action column holds two buttons on the row (three with inlineActions) and, past that, a More menu: as many
     // squares as that.
-    const actionCount = [canInsertRows, canRemoveRows, canDeleteRows].filter(Boolean).length;
+    const actionCount = [canInsertRows, canRemoveRows, canDeleteRows, canMoveRows, canMoveRows].filter(Boolean).length;
     const actionSlots = Math.min(actionCount, visibleActions) + (actionCount > visibleActions ? 1 : 0);
     const bar = (text: string) => (
       <Skeleton shape="rect" animation="pulse" width={skeletonBarWidth(text)} height="var(--skeleton-row-bar)" label="" />
@@ -475,6 +663,7 @@ export function DataGrid({
     const firstCls = (c: DataGridColumn) => [c.type === "number" ? styles.numeric : "", c.hug ? styles.hugCell : "", c.key === firstKey ? pin : ""].join(" ");
     const lead = (cls: string) => (
       <>
+        {railed && <td className={styles.rail} />}
         {selectable && <td className={[cls, styles.select, stickyFirstColumn ? styles.stickySelect : ""].join(" ")}><span className={styles.bootTick} /></td>}
         {toggleColumn && <td className={[cls, styles.toggle, stickyFirstColumn ? styles.stickyToggle : ""].join(" ")}><span className={styles.bootSquare} /></td>}
       </>
@@ -490,6 +679,7 @@ export function DataGrid({
           <table className={[styles.table, styles[size]].join(" ")}>
             <thead>
               <tr>
+                {railed && <th className={[styles.hug, styles.rail].join(" ")} />}
                 {selectable && <th className={[styles.hug, styles.select, stickyFirstColumn ? styles.stickySelect : ""].join(" ")}>{bootHead(null)}</th>}
                 {toggleColumn && <th className={[styles.hug, stickyFirstColumn ? styles.stickyToggle : ""].join(" ")}>{bootHead(null)}</th>}
                 {rowNumbers && (
@@ -497,6 +687,7 @@ export function DataGrid({
                     {bootHead(<Skeleton shape="rect" animation="pulse" width="var(--skeleton-cell)" height="var(--skeleton-cell)" label="" />)}
                   </th>
                 )}
+                {joinColumn && <th className={[styles.hug, stickyFirstColumn ? styles.stickyJoin : ""].join(" ")}>{bootHead(nameBar())}</th>}
                 {columns.map((c) => (
                   <th key={c.key} className={[c.hug ? styles.hug : styles.fill, c.key === firstKey ? pin : ""].join(" ")} style={c.width ? { width: c.width } : undefined}>
                     {bootHead(c.header ? nameBar() : null, { end: c.type === "number", menu: c.setForAll })}
@@ -514,6 +705,7 @@ export function DataGrid({
                       <span className={styles.bootIndex}><Skeleton shape="rect" animation="pulse" width="var(--skeleton-cell)" height="var(--skeleton-row-bar)" label="" /></span>
                     </td>
                   )}
+                  {joinColumn && <td className={[styles.joinCol, stickyFirstColumn ? styles.stickyJoin : ""].join(" ")}><span className={styles.bootCell}>{bar("AND")}</span></td>}
                   {columns.map((c) => (
                     <td key={c.key} className={firstCls(c)}><span className={styles.bootCell}>{bar(c.header || c.key)}</span></td>
                   ))}
@@ -524,6 +716,7 @@ export function DataGrid({
                 <tr className={styles.total}>
                   {lead(styles.totalCell)}
                   {rowNumbers && <td className={[styles.totalCell, styles.index, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")} />}
+                  {joinColumn && <td className={[styles.totalCell, styles.joinCol, stickyFirstColumn ? styles.stickyJoin : ""].join(" ")} />}
                   {columns.map((c) => (
                     <td key={c.key} className={[styles.totalCell, firstCls(c)].join(" ")}>
                       <span className={styles.bootCell}>{totalRow[c.key] ? bar(totalRow[c.key]) : null}</span>
@@ -554,15 +747,23 @@ export function DataGrid({
     );
   }
 
+  // rowJoin: the rows in the order they are drawn, so each finds the row shown above and below it.
+  const shown = rows.filter((r) => !hidden(r.id));
+  const shownAt = new Map(shown.map((r, p) => [r.id, p]));
+  // Each shown row's AND group: an OR seam starts the next one.
+  const groupOf: number[] = [];
+  shown.forEach((r, p) => groupOf.push(p === 0 ? 0 : groupOf[p - 1] + (joinOf(r) === "or" ? 1 : 0)));
+  const hoverable = railed && !rowJoin?.readOnly;
   return (
     <div {...inspect("DataGrid")} className={styles.grid} data-data-grid="">
       <div ref={wrapRef} className={styles.wrap}>
         <table
           ref={tableRef} className={[styles.table, styles[size]].join(" ")} aria-label={label}
-          style={{ "--data-grid-select-offset": `${offsets.select}px`, "--data-grid-toggle-offset": `${offsets.toggle}px`, "--data-grid-index-offset": `${offsets.index}px`, "--data-grid-sticky-offset": `${offsets.first}px`, "--data-grid-view-width": `${offsets.view}px`, "--data-grid-detail-start": `${offsets.detailStart}px` } as CSSProperties}
+          style={{ "--data-grid-select-offset": `${offsets.select}px`, "--data-grid-toggle-offset": `${offsets.toggle}px`, "--data-grid-index-offset": `${offsets.index}px`, "--data-grid-join-offset": `${offsets.join}px`, "--data-grid-sticky-offset": `${offsets.first}px`, "--data-grid-view-width": `${offsets.view}px`, "--data-grid-detail-start": `${offsets.detailStart}px` } as CSSProperties}
         >
           <thead>
             <tr>
+              {railed && <th scope="col" className={[styles.hug, styles.rail].join(" ")}><span className={styles.srOnly}>Joins</span></th>}
               {selectable && (
                 <th ref={selectRef} scope="col" className={[styles.hug, styles.select, stickyFirstColumn ? styles.stickySelect : ""].join(" ")}>
                   {head(<HeaderCell size={size} line={line} alignment="center" checkbox checked={allPicked} indeterminate={picked.length > 0 && !allPicked} onCheckedChange={tickAll} />)}
@@ -570,6 +771,7 @@ export function DataGrid({
               )}
               {toggleColumn && <th ref={toggleRef} scope="col" className={[styles.hug, stickyFirstColumn ? styles.stickyToggle : ""].join(" ")}>{head(<HeaderCell size={size} line={line} />)}<span className={styles.srOnly}>Details</span></th>}
               {rowNumbers && <th ref={indexRef} scope="col" className={[styles.hug, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")}>{head(<HeaderCell size={size} line={line} alignment="center" label="#" />)}</th>}
+              {joinColumn && <th ref={joinColRef} scope="col" className={[styles.hug, stickyFirstColumn ? styles.stickyJoin : ""].join(" ")}>{head(<HeaderCell size={size} line={line} label="Join" />)}</th>}
               {columns.map((c) => (
                 <th
                   key={c.key} ref={c.opensDetail ? detailColRef : undefined} scope="col" className={[c.hug ? styles.hug : styles.fill, c.key === firstKey ? pin : ""].join(" ")}
@@ -599,11 +801,20 @@ export function DataGrid({
               {actionColumn && <th scope="col" className={styles.hug}>{head(<HeaderCell size={size} line={line} />)}<span className={styles.srOnly}>Actions</span></th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody onMouseLeave={hoverable ? () => setHotGroup(null) : undefined}>
             {rows.length === 0 ? (
               <tr><td colSpan={span} className={styles.empty}>{emptyLabel}</td></tr>
             ) : rows.map((row, i) => {
               if (hidden(row.id)) return null;
+              // The row shown above and below this one: AND to the row above joins this row to it, and AND on the
+              // row below carries the group on, so the rail draws the bracket's top, middle or end.
+              const p = shownAt.get(row.id) ?? 0;
+              const prev = p > 0 ? shown[p - 1] : undefined;
+              const after = shown[p + 1];
+              const aboveN = prev ? rows.indexOf(prev) + 1 : 0;
+              const joinUp = Boolean(prev) && joinOf(row) === "and";
+              const joinDown = Boolean(after) && joinOf(after) === "and";
+              const group = groupOf[p] ?? 0;
               const content = details.get(row.id);
               const isOpen = hasDetail(row.id) && expanded.includes(row.id);
               const detailId = `${uid}-detail-${row.id}`;
@@ -612,7 +823,12 @@ export function DataGrid({
               const name = (rowLabel ?? firstKey) ? row[(rowLabel ?? firstKey) as string] : "";
               return (
               <Fragment key={row.id}>
-              <tr aria-selected={selectable ? on : undefined}>
+              <tr aria-selected={selectable ? on : undefined} onMouseEnter={hoverable ? () => setHotGroup(group) : undefined}>
+                {railed && (
+                  <td className={[styles.rail, joinUp ? styles.railUp : "", joinDown ? styles.railDown : "", hotGroup === group && (joinUp || joinDown) ? styles.groupHot : ""].join(" ")}>
+                    {prev && <span className={styles.seam}>{joinChip(row, aboveN, i + 1)}</span>}
+                  </td>
+                )}
                 {selectable && (
                   <td className={[styles.select, stickyFirstColumn ? styles.stickySelect : ""].join(" ")}>
                     <Checkbox size="sm" hideLabel label={`Select ${name || `row ${i + 1}`}`} checked={on} onChange={(v) => tickRow(row.id, v)} />
@@ -630,7 +846,14 @@ export function DataGrid({
                     )}
                   </td>
                 )}
-                {rowNumbers && <td className={[styles.index, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")}>{i + 1}</td>}
+                {rowNumbers && (
+                  <td className={[styles.index, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")}>{i + 1}</td>
+                )}
+                {joinColumn && (
+                  <td className={[styles.joinCol, stickyFirstColumn ? styles.stickyJoin : ""].join(" ")}>
+                    {prev ? joinChip(row, aboveN, i + 1) : <span className={styles.placeholder}>{rowJoin?.firstLabel ?? "Where"}</span>}
+                  </td>
+                )}
                 {columns.map((c) => cell(row, i + 1, c))}
                 {actionColumn && (
                   <td className={styles.actions}>
@@ -672,9 +895,11 @@ export function DataGrid({
             })}
             {totalRow && rows.length > 0 && (
               <tr className={styles.total}>
+                {railed && <td className={styles.rail} />}
                 {selectable && <td className={[styles.totalCell, styles.select, stickyFirstColumn ? styles.stickySelect : ""].join(" ")} />}
                 {toggleColumn && <td className={[styles.totalCell, styles.toggle, stickyFirstColumn ? styles.stickyToggle : ""].join(" ")} />}
                 {rowNumbers && <td className={[styles.totalCell, styles.index, stickyFirstColumn ? styles.stickyIndex : ""].join(" ")} />}
+                {joinColumn && <td className={[styles.totalCell, styles.joinCol, stickyFirstColumn ? styles.stickyJoin : ""].join(" ")} />}
                 {columns.map((c) => (
                   <td key={c.key} className={[styles.totalCell, styles.readOnly, c.type === "number" ? styles.numeric : "", c.hug ? styles.hugCell : "", c.key === firstKey ? pin : ""].join(" ")}>
                     <span className={[styles.value, rowParent && c.key === firstKey ? styles.totalLabel : ""].join(" ")}>{totalRow[c.key] ?? ""}</span>
@@ -700,6 +925,33 @@ export function DataGrid({
         <div className={styles.add}>
           <Button emphasis="minimal" size="sm" iconStart="add" onClick={() => addRow()}>Add row</Button>
         </div>
+      )}
+      {editing && menuOpen && typeof document !== "undefined" && createPortal(
+        // The kit menu panel and items, as a listbox the open cell's Input controls. Items take no focus and a
+        // press does not take it from the field, so the cell stays open while people pick.
+        <div ref={menuRef} data-density={density} id={menuId} role="listbox" aria-label={`${editCol?.header ?? ""} suggestions`} aria-multiselectable={multi || undefined} className={menu.panel}>
+          <div className={menu.list}>
+            {shownChoices.map((c, i) => {
+              const on = multi ? picks.some((p) => same(p, c)) : same(c, draft);
+              return (
+                <div
+                  key={c} id={optionId(i)} role="option" aria-selected={on}
+                  className={[menu.item, on && !multi ? menu.selected : "", i === active ? styles.activeChoice : ""].join(" ")}
+                  onMouseDown={(e) => e.preventDefault()} onClick={() => pick(c)}
+                >
+                  {multi && (
+                    <span className={menu.checkbox} inert aria-hidden="true">
+                      <Checkbox size="sm" hideLabel label={c} checked={on} onChange={() => {}} />
+                    </span>
+                  )}
+                  <span className={menu.text}><span className={menu.label}>{c}</span></span>
+                  {on && !multi && <Icon name="check" size="md" className={menu.end} />}
+                </div>
+              );
+            })}
+          </div>
+        </div>,
+        document.body,
       )}
       {confirming && (
         <AlertDialog

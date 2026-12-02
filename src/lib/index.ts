@@ -61,7 +61,7 @@ export type { ConveyorOrientation, ConveyorProps } from "../ui/Conveyor/Conveyor
 export { Count } from "../ui/Count/Count";
 export type { CountIntent, CountSize, CountProps } from "../ui/Count/Count";
 export { DataGrid } from "../ui/DataGrid/DataGrid";
-export type { DataGridColumnType, DataGridSize, DataGridColumn, DataGridRow, DataGridRowAction, DataGridStatusIntent, DataGridCellStatus, DataGridLegendItem, DataGridProps } from "../ui/DataGrid/DataGrid";
+export type { DataGridColumnType, DataGridSize, DataGridColumn, DataGridRow, DataGridRowAction, DataGridJoin, DataGridRowJoinDisplay, DataGridRowJoin, DataGridStatusIntent, DataGridCellStatus, DataGridLegendItem, DataGridProps } from "../ui/DataGrid/DataGrid";
 export { formatDate, DatePicker } from "../ui/DatePicker/DatePicker";
 export type { DatePickerType, DatePickerSize, DatePickerLabelPosition, DatePickerLabelWidth, DatePickerMonthYear, DatePickerRange, DatePickerValue, DatePickerProps } from "../ui/DatePicker/DatePicker";
 export { Density, useDensity, usePortalDensity, useDensitySize } from "../ui/Density/Density";

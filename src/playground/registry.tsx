@@ -324,6 +324,29 @@ const CONDITIONS: DataGridRow[] = [
   { id: "c1", field: "{!Account.Status}", condition: "equals", value: "Active" },
   { id: "c2", field: "{!Invoice.Amount}", condition: "greater", value: "1000" },
 ];
+// Usage rule conditions (Joined conditions): Value offers the sample file's values for the field the row picked, and
+// takes several for In.
+const SAMPLE_VALUES: Record<string, string[]> = {
+  call_type: ["Local", "National", "International", "SMS", "Roaming", "PRS"],
+  destination_zone: ["1", "2", "3", "9"],
+  time_band: ["Weekday", "Weekend"],
+  charge_band: ["Peak", "Off-peak"],
+};
+const RULE_COLUMNS: DataGridColumn[] = [
+  { key: "field", header: "Collector field", type: "select", placeholder: "Choose", options: [{ value: "call_type", label: "call_type" }, { value: "destination_zone", label: "destination_zone" }, { value: "time_band", label: "time_band" }, { value: "charge_band", label: "charge_band" }, { value: "duration", label: "duration" }] },
+  { key: "condition", header: "Condition", type: "select", placeholder: "Choose", width: "200px", options: [{ value: "equals", label: "Equals" }, { value: "notEquals", label: "Does not equal" }, { value: "in", label: "In" }, { value: "greater", label: "Greater than" }, { value: "less", label: "Less than" }] },
+  { key: "value", header: "Value", placeholder: "Enter or pick a value", suggestions: (row) => SAMPLE_VALUES[row.field] ?? [], multiple: (row) => row.condition === "in" },
+];
+// join is how each row joins the row above it: (1 AND 2) OR (3 AND 4) OR 5 OR (6 AND 7).
+const RULE_ROWS: DataGridRow[] = [
+  { id: "r1", field: "call_type", condition: "in", value: "Local, National", join: "" },
+  { id: "r2", field: "time_band", condition: "equals", value: "Weekend", join: "and" },
+  { id: "r3", field: "destination_zone", condition: "equals", value: "2", join: "or" },
+  { id: "r4", field: "duration", condition: "greater", value: "60", join: "and" },
+  { id: "r5", field: "charge_band", condition: "equals", value: "Peak", join: "or" },
+  { id: "r6", field: "call_type", condition: "equals", value: "Roaming", join: "or" },
+  { id: "r7", field: "duration", condition: "less", value: "30", join: "and" },
+];
 const LINE_ITEM_COLUMNS: DataGridColumn[] = [
   { key: "product", header: "Product" },
   { key: "sku", header: "SKU", readOnly: true, hug: true },
@@ -409,6 +432,7 @@ const GRID_SAMPLES: Record<string, unknown> = {
   "{scheduleTotal}": { id: "total", product: "Period total", Mar: "17,782.47", Apr: "17,582.47", May: "17,282.47" },
   "{scheduleLegend}": [{ intent: "success", label: "Posted" }, { intent: "warning", label: "Unposted" }],
   "{conditionColumns}": CONDITION_COLUMNS, "{conditions}": CONDITIONS, "{lineItemColumns}": LINE_ITEM_COLUMNS, "{lineItems}": LINE_ITEMS,
+  "{ruleColumns}": RULE_COLUMNS, "{ruleRows}": RULE_ROWS, "{ruleJoin}": { key: "join" }, "{ruleJoinColumn}": { key: "join", display: "column" },
   "{termColumns}": TERM_COLUMNS, "{terms}": TERMS, "{bandDetail}": bandDetail,
   "{moreColumns}": MORE_COLUMNS, "{moreRows}": MORE_ROWS, "{moreDetail}": moreDetail, "{moreCount}": moreCount,
 };
