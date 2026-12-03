@@ -479,8 +479,8 @@ export function DataGrid({
   };
   // Motion after a change, run once the rows have rendered. Reduced motion skips all of it.
   // - A moved row and the neighbour it swapped with slide from where they were to where they are (FLIP).
-  // - A join that flips gives the two rows a small spring: joined with AND they snap together, the bracket draws
-  //   out from their seam and the badge springs in; split to OR they bounce apart and the OR badge springs in.
+  // - A join that flips traces its connector: joined with AND, a line draws from the upper row down into the lower
+  //   one; split to OR, the line pulls back up out of the lower row. Only on click, never on load.
   const rowEls = useRef(new Map<string, HTMLTableRowElement>());
   const flipFrom = useRef<Map<string, number> | null>(null);
   const joltNext = useRef<{ above: string; below: string; join: DataGridJoin } | null>(null);
@@ -504,18 +504,8 @@ export function DataGrid({
     });
     const up = jolt && rowEls.current.get(jolt.above);
     const down = jolt && rowEls.current.get(jolt.below);
-    if (!jolt || !up || !down || typeof up.animate !== "function") return;
-    const spring = timing(up, "--motion-duration-400", "--motion-ease-spring");
-    const nudge = jolt.join === "and" ? 4 : -4;
-    up.animate([{ transform: "none" }, { transform: `translateY(${nudge}px)` }, { transform: "none" }], spring);
-    down.animate([{ transform: "none" }, { transform: `translateY(${-nudge}px)` }, { transform: "none" }], spring);
-    const badge = down.querySelector(`.${styles.joinBadge}`);
-    badge?.animate([{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], spring);
-    if (jolt.join === "and") {
-      const draw = timing(up, "--motion-duration-400", "--motion-ease-emphasized");
-      up.querySelector(`.${styles.rail}`)?.animate([{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0)" }], { ...draw, pseudoElement: "::before" });
-      down.querySelector(`.${styles.rail}`)?.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0)" }], { ...draw, pseudoElement: "::before" });
-    }
+    const upRail = up?.querySelector<HTMLElement>(`.${styles.rail}`);
+    if (jolt && up && down && upRail) traceJoin(upRail, up, down, jolt.join === "and");
   }, [rows]);
   // rowJoin: each row holds how it joins the row above it. Anything but "or" reads as AND, so a new row joins with AND.
   const joinOf = (row: DataGridRow | undefined): DataGridJoin =>
@@ -1034,4 +1024,50 @@ export function DataGrid({
       )}
     </div>
   );
+}
+
+// The connector a clicked join draws or pulls back, as a path laid over the rail from the upper row's middle to the
+// lower row's, turning in to each like the bracket does. Joining, it draws in (stroke-dashoffset 1 to 0) while the
+// bracket's new parts stay clipped, then fades into the bracket; splitting, the bracket is already gone and the path
+// pulls back up out of the lower row. Every value comes from the kit's tokens.
+function traceJoin(rail: HTMLElement, up: HTMLElement, down: HTMLElement, joining: boolean) {
+  if (typeof rail.animate !== "function") return;
+  const css = getComputedStyle(rail);
+  const px = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
+  const ms = (name: string) => { const raw = css.getPropertyValue(name).trim(); return (parseFloat(raw) || 0) * (raw.endsWith("ms") ? 1 : 1000); };
+  const bw = px("--border-width-medium") || 2;
+  const r = px("--radius-medium");
+  const top = up.getBoundingClientRect();
+  const low = down.getBoundingClientRect();
+  const w = rail.getBoundingClientRect().width;
+  const cx = w / 2 + bw / 2;
+  const y1 = top.height / 2 + bw / 2;
+  const y2 = low.top - top.top + low.height / 2 - bw / 2;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", styles.trace);
+  svg.setAttribute("width", String(w));
+  svg.setAttribute("height", String(y2 + bw));
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", `M ${w} ${y1} H ${cx + r} A ${r} ${r} 0 0 0 ${cx} ${y1 + r} V ${y2 - r} A ${r} ${r} 0 0 0 ${cx + r} ${y2} H ${w}`);
+  path.setAttribute("pathLength", "1");
+  path.setAttribute("stroke-width", String(bw));
+  svg.appendChild(path);
+  rail.appendChild(svg);
+  const draw = { duration: ms("--motion-expand-duration"), easing: css.getPropertyValue("--motion-ease-emphasized").trim() || "ease-out" };
+  const fade = { duration: ms("--motion-interaction-duration"), easing: css.getPropertyValue("--motion-interaction-easing").trim() || "ease-out" };
+  const done = () => svg.remove();
+  if (joining) {
+    // Hold back the bracket's new parts while the line draws: the upper row's lower half, the lower row's upper half.
+    const downRail = down.querySelector(`.${styles.rail}`);
+    const hold = { duration: draw.duration, pseudoElement: "::before" };
+    rail.animate([{ clipPath: "inset(0 0 50% 0)" }, { clipPath: "inset(0 0 50% 0)" }], hold);
+    rail.animate([{ opacity: 0 }, { opacity: 0 }], { ...hold, pseudoElement: "::after" });
+    downRail?.animate([{ clipPath: "inset(50% 0 0 0)" }, { clipPath: "inset(50% 0 0 0)" }], hold);
+    path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { ...draw, fill: "forwards" }).finished
+      .then(() => svg.animate([{ opacity: 1 }, { opacity: 0 }], fade).finished).then(done, done);
+  } else {
+    path.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], { ...draw, fill: "forwards" }).finished.then(done, done);
+  }
 }
