@@ -4,6 +4,13 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.4 — 2026-12-03
+
+### Changed
+
+- DataGrid cells no longer shift or jump when a field gets focus or a cell opens. An open cell keeps its column's width, and every editable row keeps one height, whether a cell is at rest, open or still loading. Formula cells still grow taller while you edit them.
+- Hovering a group of joined rows in DataGrid no longer changes the bracket's colour. Before, only the upright line turned blue and the corners stayed pale. Each AND seam in the group still shows the unlink button.
+
 ## v0.12.3 — 2026-12-02
 
 ### Added
