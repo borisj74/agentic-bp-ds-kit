@@ -471,42 +471,10 @@ export function DataGrid({
   const moveRow = (i: number, by: number) => {
     const j = i + by;
     if (j < 0 || j >= rows.length) return;
-    // Note where each row sits now, so the rows can slide from there to their new places once they render.
-    flipFrom.current = new Map([...rowEls.current].map(([id, el]) => [id, el.getBoundingClientRect().top]));
     const next = [...rows];
     [next[i], next[j]] = [next[j], next[i]];
     commit(next);
   };
-  // Motion after a change, run once the rows have rendered. Reduced motion skips all of it.
-  // - A moved row and the neighbour it swapped with slide from where they were to where they are (FLIP).
-  // - A join that flips traces its connector: joined with AND, a line draws from the upper row down into the lower
-  //   one; split to OR, the line pulls back up out of the lower row. Only on click, never on load.
-  const rowEls = useRef(new Map<string, HTMLTableRowElement>());
-  const flipFrom = useRef<Map<string, number> | null>(null);
-  const joltNext = useRef<{ above: string; below: string; join: DataGridJoin } | null>(null);
-  useLayoutEffect(() => {
-    const from = flipFrom.current;
-    const jolt = joltNext.current;
-    flipFrom.current = null;
-    joltNext.current = null;
-    if ((!from && !jolt) || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    // A motion token as animate() options: durations resolve to seconds or milliseconds (".24s" or "240ms").
-    const timing = (el: Element, duration: string, easing: string): KeyframeAnimationOptions => {
-      const css = getComputedStyle(el);
-      const raw = css.getPropertyValue(duration).trim();
-      return { duration: (parseFloat(raw) || 0) * (raw.endsWith("ms") ? 1 : 1000), easing: css.getPropertyValue(easing).trim() || "ease" };
-    };
-    if (from) rowEls.current.forEach((el, id) => {
-      const top = from.get(id);
-      const dy = top === undefined ? 0 : top - el.getBoundingClientRect().top;
-      if (!dy || typeof el.animate !== "function") return;
-      el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], timing(el, "--motion-expand-duration", "--motion-expand-easing"));
-    });
-    const up = jolt && rowEls.current.get(jolt.above);
-    const down = jolt && rowEls.current.get(jolt.below);
-    const upRail = up?.querySelector<HTMLElement>(`.${styles.rail}`);
-    if (jolt && up && down && upRail) traceJoin(upRail, up, down, jolt.join === "and");
-  }, [rows]);
   // rowJoin: each row holds how it joins the row above it. Anything but "or" reads as AND, so a new row joins with AND.
   const joinOf = (row: DataGridRow | undefined): DataGridJoin =>
     rowJoin && (row?.[rowJoin.key] ?? "").trim().toLowerCase() === "or" ? "or" : "and";
@@ -526,14 +494,9 @@ export function DataGrid({
         <button
           type="button" className={[styles.joinChip, styles.joinSwitch].join(" ")} data-join={j}
           aria-label={`Row ${above} ${word} row ${n}. ${action}`}
-          onClick={() => {
-            if (!rowJoin) return;
-            const upper = rows[above - 1];
-            if (upper) joltNext.current = { above: upper.id, below: row.id, join: j === "and" ? "or" : "and" };
-            setValue(row.id, rowJoin.key, j === "and" ? "or" : "and");
-          }}
+          onClick={() => rowJoin && setValue(row.id, rowJoin.key, j === "and" ? "or" : "and")}
         >
-          <span key={j} aria-hidden="true" className={styles.joinBadge}>{badge}</span>
+          <span aria-hidden="true" className={styles.joinBadge}>{badge}</span>
           <span aria-hidden="true" className={styles.joinIcon}><Icon name={j === "and" ? "link_off" : "link"} size="xs" /></span>
         </button>
       </Tooltip>
@@ -883,9 +846,7 @@ export function DataGrid({
               const name = (rowLabel ?? firstKey) ? row[(rowLabel ?? firstKey) as string] : "";
               return (
               <Fragment key={row.id}>
-              <tr
-                ref={(el) => { if (el) rowEls.current.set(row.id, el); else rowEls.current.delete(row.id); }}
-                aria-selected={selectable ? on : undefined} onMouseEnter={hoverable ? () => setHotGroup(group) : undefined}>
+              <tr aria-selected={selectable ? on : undefined} onMouseEnter={hoverable ? () => setHotGroup(group) : undefined}>
                 {railed && (
                   <td className={[styles.rail, joinUp ? styles.railUp : "", joinDown ? styles.railDown : "", hotGroup === group && (joinUp || joinDown) ? styles.groupHot : ""].join(" ")}>
                     {prev && <span className={styles.seam}>{joinChip(row, aboveN, i + 1)}</span>}
@@ -1024,71 +985,4 @@ export function DataGrid({
       )}
     </div>
   );
-}
-
-// The connector a clicked join draws or pulls back, laid over the rail as paths in the bracket's own colour.
-// Joining: one line draws from the upper row's middle down into the lower row's, while the bracket's new parts wait
-// (a part that is all new waits hidden; a row that only gained half its line keeps the old half showing).
-// Splitting: that line pulls back up out of the lower row, and each new end of the two groups left behind (the
-// upper row's turn-in at the bottom, the lower row's at the top) draws out from its line into its row.
-// Every value comes from the kit's tokens.
-function traceJoin(rail: HTMLElement, up: HTMLElement, down: HTMLElement, joining: boolean) {
-  if (typeof rail.animate !== "function") return;
-  const css = getComputedStyle(rail);
-  const px = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
-  const ms = (name: string) => { const raw = css.getPropertyValue(name).trim(); return (parseFloat(raw) || 0) * (raw.endsWith("ms") ? 1 : 1000); };
-  const bw = px("--border-width-medium") || 2;
-  const r = px("--radius-medium");
-  const top = up.getBoundingClientRect();
-  const low = down.getBoundingClientRect();
-  const w = rail.getBoundingClientRect().width;
-  // Where the bracket draws: its upright, a tick or start turn-in (border on top of the row's middle) and an end
-  // turn-in (border under it).
-  const cx = w / 2 + bw / 2;
-  const y1 = top.height / 2 + bw / 2;
-  const y2 = low.top - top.top + low.height / 2 - bw / 2;
-  const draw: KeyframeAnimationOptions = {
-    duration: ms("--motion-expand-duration"), easing: css.getPropertyValue("--motion-ease-emphasized").trim() || "ease-out", fill: "forwards",
-  };
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", styles.trace);
-  svg.setAttribute("width", String(w));
-  svg.setAttribute("height", String(y2 + bw + r));
-  rail.appendChild(svg);
-  const runs: Promise<unknown>[] = [];
-  const line = (d: string, from: number, to: number) => {
-    const path = document.createElementNS(ns, "path");
-    path.setAttribute("d", d);
-    path.setAttribute("pathLength", "1");
-    path.setAttribute("stroke-width", String(bw));
-    svg.appendChild(path);
-    runs.push(path.animate([{ strokeDashoffset: from }, { strokeDashoffset: to }], draw).finished);
-  };
-  // Keep part of the bracket back for as long as the lines draw.
-  const hold = (el: Element | null, frame: Keyframe, pseudoElement = "::before") =>
-    el?.animate([frame, frame], { duration: draw.duration, pseudoElement });
-  const downRail = down.querySelector(`.${styles.rail}`);
-  const has = (el: Element | null, cls: string) => Boolean(el?.classList.contains(cls));
-  const link = `M ${w} ${y1} H ${cx + r} A ${r} ${r} 0 0 0 ${cx} ${y1 + r} V ${y2 - r} A ${r} ${r} 0 0 0 ${cx + r} ${y2} H ${w}`;
-  if (joining) {
-    hold(rail, has(rail, styles.railUp) ? { clipPath: "inset(0 0 50% 0)" } : { opacity: 0 });
-    hold(rail, { opacity: 0 }, "::after");
-    hold(downRail, has(downRail, styles.railDown) ? { clipPath: "inset(50% 0 0 0)" } : { opacity: 0 });
-    line(link, 1, 0);
-  } else {
-    line(link, 0, 1);
-    const corner = `${r + bw}px`;
-    if (has(rail, styles.railUp)) {
-      hold(rail, { clipPath: `inset(0 0 ${corner} 0)` });
-      line(`M ${cx} ${y1 - bw - r} A ${r} ${r} 0 0 0 ${cx + r} ${y1 - bw} H ${w}`, 1, 0);
-    }
-    if (has(downRail, styles.railDown)) {
-      hold(downRail, { clipPath: `inset(${corner} 0 0 0)` });
-      line(`M ${cx} ${y2 + bw + r} A ${r} ${r} 0 0 1 ${cx + r} ${y2 + bw} H ${w}`, 1, 0);
-    }
-  }
-  const done = () => svg.remove();
-  Promise.all(runs).then(done, done);
 }

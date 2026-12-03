@@ -249,19 +249,6 @@
 /* Hovering a group darkens every part of its bracket at once: the line, its turn-ins and its ticks all draw in
    --rail-line, so one change covers them, whatever rule drew each part. */
 .table > tbody > tr > td.rail.groupHot { --rail-line: var(--border-brand); }
-/* rowJoin motion. The hover colour fades. A clicked join traces its connector (traceJoin in DataGrid.tsx): a path
-   over the rail, in the bracket's own colour, that draws from one row into the other or pulls back out. */
-.rail::before, .rail::after {
-  transition: border-color var(--motion-interaction-duration) var(--motion-interaction-easing);
-}
-.trace {
-  position: absolute; top: 0; left: 0; z-index: 1; overflow: visible; pointer-events: none;
-  fill: none; stroke: var(--rail-line); stroke-linecap: round; stroke-dasharray: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rail::before, .rail::after { transition: none; }
-  .trace { display: none; }
-}
 /* rowJoin display column: a Join column after #, Where on the first row and a badge on the rest. */
 .table td.joinCol { width: 1%; padding: 0 var(--space-small); white-space: nowrap; }
 .table .stickyJoin { position: sticky; inset-inline-start: var(--data-grid-join-offset, 0); z-index: 1; }
