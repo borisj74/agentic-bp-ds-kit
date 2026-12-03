@@ -206,28 +206,27 @@
 .table > thead > tr > th.rail, .table > tbody > tr > td.rail {
   width: var(--data-grid-rail); min-width: var(--data-grid-rail); padding: 0;
   background: transparent; border: 0; position: relative;
-  --rail-line: var(--border-brand-subtle);
 }
 .table > tbody > tr > td.rail + td { border-left: var(--border-width-thin) solid var(--border-neutral-subtle); }
 .rail.railUp::before, .rail.railDown::before {
   content: ""; position: absolute; inset-inline: 50% 0; pointer-events: none;
-  border-inline-start: var(--border-width-medium) solid var(--rail-line);
+  border-inline-start: var(--border-width-medium) solid var(--border-brand-subtle);
 }
 /* The group's first row: the line starts at the row's middle and turns in toward it. */
 .rail.railDown:not(.railUp)::before {
   top: 50%; bottom: 0;
-  border-top: var(--border-width-medium) solid var(--rail-line); border-start-start-radius: var(--radius-medium);
+  border-top: var(--border-width-medium) solid var(--border-brand-subtle); border-start-start-radius: var(--radius-medium);
 }
 /* The group's last row: the line comes down to the row's middle and turns in. */
 .rail.railUp:not(.railDown)::before {
   top: 0; bottom: 50%;
-  border-bottom: var(--border-width-medium) solid var(--rail-line); border-end-start-radius: var(--radius-medium);
+  border-bottom: var(--border-width-medium) solid var(--border-brand-subtle); border-end-start-radius: var(--radius-medium);
 }
 /* A row inside the group: the line runs through, with a tick in toward the row. */
 .rail.railUp.railDown::before { top: 0; bottom: 0; inset-inline-end: auto; }
 .rail.railUp.railDown::after {
   content: ""; position: absolute; top: 50%; inset-inline: 50% 0; pointer-events: none;
-  border-top: var(--border-width-medium) solid var(--rail-line);
+  border-top: var(--border-width-medium) solid var(--border-brand-subtle);
 }
 /* The badge for a seam sits on the row's top line, over the bracket. */
 .seam { position: absolute; top: 0; inset-inline-start: 50%; translate: -50% -50%; z-index: 2; display: flex; }
@@ -235,7 +234,7 @@
 .joinSwitch { padding: 0; border: 0; background: none; border-radius: var(--radius-full); cursor: pointer; }
 .joinSwitch:focus-visible { outline: var(--border-width-medium) solid var(--outline-brand); outline-offset: var(--border-width-thin); }
 /* The switch's other face: a pill as tall as the badge with a link_off (AND) or link (OR) icon. It shows on the
-   switch's own hover or focus, and on every AND seam of the group the pointer is over, whose bracket darkens. */
+   switch's own hover or focus, and on every AND seam of the group the pointer is over. The bracket keeps its colour. */
 .joinIcon {
   display: none; align-items: center; justify-content: center;
   height: var(--badge-height-sm); padding: 0 var(--space-xsmall); border-radius: var(--radius-full);
@@ -246,25 +245,6 @@
 .joinSwitch:hover .joinBadge, .joinSwitch:focus-visible .joinBadge,
 .groupHot .joinSwitch[data-join="and"] .joinBadge { display: none; }
 .joinSwitch:hover .joinIcon { border-color: var(--border-brand-hover); }
-/* Hovering a group darkens every part of its bracket at once: the line, its turn-ins and its ticks all draw in
-   --rail-line, so one change covers them, whatever rule drew each part. */
-.table > tbody > tr > td.rail.groupHot { --rail-line: var(--border-brand); }
-/* Hover fades the bracket's colour; its shape (turn-in or tick) always changes at once. */
-.rail::before, .rail::after { transition: border-color var(--motion-interaction-duration) var(--motion-interaction-easing); }
-/* A row just joined to the row above: only its own rail piece draws in, down from the seam it joined at, then its
-   badge fades back in. Neighbours that turn from a turn-in to a tick, splits and moves change at once. */
-@keyframes railDraw { from { clip-path: inset(0 0 100% 0); } }
-@keyframes seamIn { from { opacity: 0; } }
-.rail[data-joining]::before, .rail[data-joining]::after {
-  animation: railDraw var(--motion-expand-duration) var(--motion-interaction-easing) both;
-}
-.rail[data-joining] .seam {
-  animation: seamIn var(--motion-interaction-duration) var(--motion-interaction-easing) var(--motion-expand-duration) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rail::before, .rail::after { transition: none; }
-  .rail[data-joining]::before, .rail[data-joining]::after, .rail[data-joining] .seam { animation: none; }
-}
 /* rowJoin display column: a Join column after #, Where on the first row and a badge on the rest. */
 .table td.joinCol { width: 1%; padding: 0 var(--space-small); white-space: nowrap; }
 .table .stickyJoin { position: sticky; inset-inline-start: var(--data-grid-join-offset, 0); z-index: 1; }

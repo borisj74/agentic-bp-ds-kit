@@ -151,7 +151,7 @@ export function DataGrid({
   const [innerRows, setInnerRows] = useState(defaultRows);
   const rows = rowsProp ?? innerRows;
   const [editing, setEditing] = useState<Spot | null>(null);
-  // rowJoin rail: the AND group the pointer is over, so its bracket darkens and its seams show the unlink icon.
+  // rowJoin rail: the AND group the pointer is over, so its seams show the unlink icon.
   const [hotGroup, setHotGroup] = useState<number | null>(null);
   const [draft, setDraftValue] = useState("");
   // The suggestion the arrow keys are on, by its place in the shown list (-1: none, so Enter saves what is typed).
@@ -475,9 +475,6 @@ export function DataGrid({
     [next[i], next[j]] = [next[j], next[i]];
     commit(next);
   };
-  // The row whose badge just joined it to the row above (OR to AND). Only its rail piece draws in, then its badge
-  // fades back; neighbours change at once. Cleared when that badge's fade ends, or by a split.
-  const [joiningRow, setJoiningRow] = useState<string | null>(null);
   // rowJoin: each row holds how it joins the row above it. Anything but "or" reads as AND, so a new row joins with AND.
   const joinOf = (row: DataGridRow | undefined): DataGridJoin =>
     rowJoin && (row?.[rowJoin.key] ?? "").trim().toLowerCase() === "or" ? "or" : "and";
@@ -497,11 +494,7 @@ export function DataGrid({
         <button
           type="button" className={[styles.joinChip, styles.joinSwitch].join(" ")} data-join={j}
           aria-label={`Row ${above} ${word} row ${n}. ${action}`}
-          onClick={() => {
-            if (!rowJoin) return;
-            setJoiningRow(j === "or" ? row.id : null);
-            setValue(row.id, rowJoin.key, j === "and" ? "or" : "and");
-          }}
+          onClick={() => rowJoin && setValue(row.id, rowJoin.key, j === "and" ? "or" : "and")}
         >
           <span aria-hidden="true" className={styles.joinBadge}>{badge}</span>
           <span aria-hidden="true" className={styles.joinIcon}><Icon name={j === "and" ? "link_off" : "link"} size="xs" /></span>
@@ -855,11 +848,7 @@ export function DataGrid({
               <Fragment key={row.id}>
               <tr aria-selected={selectable ? on : undefined} onMouseEnter={hoverable ? () => setHotGroup(group) : undefined}>
                 {railed && (
-                  <td
-                    className={[styles.rail, joinUp ? styles.railUp : "", joinDown ? styles.railDown : "", hotGroup === group && (joinUp || joinDown) ? styles.groupHot : ""].join(" ")}
-                    data-joining={joiningRow === row.id && joinUp ? "" : undefined}
-                    onAnimationEnd={joiningRow === row.id ? (e) => { if (e.animationName.includes("seamIn")) setJoiningRow(null); } : undefined}
-                  >
+                  <td className={[styles.rail, joinUp ? styles.railUp : "", joinDown ? styles.railDown : "", hotGroup === group && (joinUp || joinDown) ? styles.groupHot : ""].join(" ")}>
                     {prev && <span className={styles.seam}>{joinChip(row, aboveN, i + 1)}</span>}
                   </td>
                 )}
