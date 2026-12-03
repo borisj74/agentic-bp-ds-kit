@@ -246,24 +246,16 @@
 .groupHot .joinSwitch[data-join="and"] .joinBadge { display: none; }
 .joinSwitch:hover .joinIcon { border-color: var(--border-brand-hover); }
 .rail.groupHot::before, .rail.groupHot::after { border-color: var(--border-brand); }
-/* rowJoin motion, quick and small. A badge or icon pops in when it shows (a seam that turns AND to OR remounts its
-   badge, so it pops too); a bracket draws in from the seam that made it; the hover colour fades. Brackets only draw
-   once the grid has mounted ([data-live]), so a page never opens on a drawing animation. */
+/* rowJoin motion. The badge and icon pop in quickly when they swap on hover, and the hover colour fades. A join
+   that flips gets a bigger spring from the DataGrid itself (rows snap or bounce, the bracket draws, the badge springs). */
 @keyframes joinPop { from { opacity: 0; scale: 0.85; } }
-@keyframes railDrawDown { from { clip-path: inset(0 0 100% 0); } }
-@keyframes railDrawUp { from { clip-path: inset(100% 0 0 0); } }
 .joinBadge, .joinIcon { animation: joinPop var(--motion-interaction-duration) var(--motion-interaction-easing); }
 .joinBadge { display: inline-flex; }
 .rail::before, .rail::after {
   transition: border-color var(--motion-interaction-duration) var(--motion-interaction-easing);
 }
-/* The group's first row grows up from the seam below it; every other row grows down from the seam above. */
-[data-live] .rail.railDown:not(.railUp)::before { animation: railDrawUp var(--motion-expand-duration) var(--motion-expand-easing); }
-[data-live] .rail.railUp::before, [data-live] .rail.railUp.railDown::after {
-  animation: railDrawDown var(--motion-expand-duration) var(--motion-expand-easing);
-}
 @media (prefers-reduced-motion: reduce) {
-  .joinBadge, .joinIcon, [data-live] .rail::before, [data-live] .rail::after { animation: none; }
+  .joinBadge, .joinIcon { animation: none; }
   .rail::before, .rail::after { transition: none; }
 }
 /* rowJoin display column: a Join column after #, Where on the first row and a badge on the rest. */

@@ -477,35 +477,46 @@ export function DataGrid({
     [next[i], next[j]] = [next[j], next[i]];
     commit(next);
   };
-  // A moved row and the neighbour it swapped with slide from where they were to where they are (FLIP), over the
-  // kit's expand motion. Reduced motion skips the slide; rows the move did not shift do not animate.
+  // Motion after a change, run once the rows have rendered. Reduced motion skips all of it.
+  // - A moved row and the neighbour it swapped with slide from where they were to where they are (FLIP).
+  // - A join that flips gives the two rows a small spring: joined with AND they snap together, the bracket draws
+  //   out from their seam and the badge springs in; split to OR they bounce apart and the OR badge springs in.
   const rowEls = useRef(new Map<string, HTMLTableRowElement>());
   const flipFrom = useRef<Map<string, number> | null>(null);
+  const joltNext = useRef<{ above: string; below: string; join: DataGridJoin } | null>(null);
   useLayoutEffect(() => {
     const from = flipFrom.current;
+    const jolt = joltNext.current;
     flipFrom.current = null;
-    if (!from || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    rowEls.current.forEach((el, id) => {
+    joltNext.current = null;
+    if ((!from && !jolt) || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    // A motion token as animate() options: durations resolve to seconds or milliseconds (".24s" or "240ms").
+    const timing = (el: Element, duration: string, easing: string): KeyframeAnimationOptions => {
+      const css = getComputedStyle(el);
+      const raw = css.getPropertyValue(duration).trim();
+      return { duration: (parseFloat(raw) || 0) * (raw.endsWith("ms") ? 1 : 1000), easing: css.getPropertyValue(easing).trim() || "ease" };
+    };
+    if (from) rowEls.current.forEach((el, id) => {
       const top = from.get(id);
       const dy = top === undefined ? 0 : top - el.getBoundingClientRect().top;
       if (!dy || typeof el.animate !== "function") return;
-      const css = getComputedStyle(el);
-      // The token resolves to seconds or milliseconds (".24s" or "240ms"); animate() takes milliseconds.
-      const raw = css.getPropertyValue("--motion-expand-duration").trim();
-      const duration = (parseFloat(raw) || 0) * (raw.endsWith("ms") ? 1 : 1000);
-      const easing = css.getPropertyValue("--motion-expand-easing").trim() || "ease";
-      el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration, easing });
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], timing(el, "--motion-expand-duration", "--motion-expand-easing"));
     });
+    const up = jolt && rowEls.current.get(jolt.above);
+    const down = jolt && rowEls.current.get(jolt.below);
+    if (!jolt || !up || !down || typeof up.animate !== "function") return;
+    const spring = timing(up, "--motion-duration-400", "--motion-ease-spring");
+    const nudge = jolt.join === "and" ? 4 : -4;
+    up.animate([{ transform: "none" }, { transform: `translateY(${nudge}px)` }, { transform: "none" }], spring);
+    down.animate([{ transform: "none" }, { transform: `translateY(${-nudge}px)` }, { transform: "none" }], spring);
+    const badge = down.querySelector(`.${styles.joinBadge}`);
+    badge?.animate([{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], spring);
+    if (jolt.join === "and") {
+      const draw = timing(up, "--motion-duration-400", "--motion-ease-emphasized");
+      up.querySelector(`.${styles.rail}`)?.animate([{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0)" }], { ...draw, pseudoElement: "::before" });
+      down.querySelector(`.${styles.rail}`)?.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0)" }], { ...draw, pseudoElement: "::before" });
+    }
   }, [rows]);
-  // Brackets draw in only after the grid has mounted, so a page never opens on a drawing animation.
-  // React does not own data-live, so it stays once set. Setting it starts the draw on every bracket already shown,
-  // so those are finished at once: only brackets made after the table first shows draw in.
-  useEffect(() => {
-    const table = tableRef.current;
-    if (!table || table.hasAttribute("data-live")) return;
-    table.setAttribute("data-live", "");
-    table.getAnimations?.({ subtree: true }).forEach((a) => a.finish());
-  });
   // rowJoin: each row holds how it joins the row above it. Anything but "or" reads as AND, so a new row joins with AND.
   const joinOf = (row: DataGridRow | undefined): DataGridJoin =>
     rowJoin && (row?.[rowJoin.key] ?? "").trim().toLowerCase() === "or" ? "or" : "and";
@@ -525,7 +536,12 @@ export function DataGrid({
         <button
           type="button" className={[styles.joinChip, styles.joinSwitch].join(" ")} data-join={j}
           aria-label={`Row ${above} ${word} row ${n}. ${action}`}
-          onClick={() => rowJoin && setValue(row.id, rowJoin.key, j === "and" ? "or" : "and")}
+          onClick={() => {
+            if (!rowJoin) return;
+            const upper = rows[above - 1];
+            if (upper) joltNext.current = { above: upper.id, below: row.id, join: j === "and" ? "or" : "and" };
+            setValue(row.id, rowJoin.key, j === "and" ? "or" : "and");
+          }}
         >
           <span key={j} aria-hidden="true" className={styles.joinBadge}>{badge}</span>
           <span aria-hidden="true" className={styles.joinIcon}><Icon name={j === "and" ? "link_off" : "link"} size="xs" /></span>
