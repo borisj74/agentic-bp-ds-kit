@@ -206,27 +206,28 @@
 .table > thead > tr > th.rail, .table > tbody > tr > td.rail {
   width: var(--data-grid-rail); min-width: var(--data-grid-rail); padding: 0;
   background: transparent; border: 0; position: relative;
+  --rail-line: var(--border-brand-subtle);
 }
 .table > tbody > tr > td.rail + td { border-left: var(--border-width-thin) solid var(--border-neutral-subtle); }
 .rail.railUp::before, .rail.railDown::before {
   content: ""; position: absolute; inset-inline: 50% 0; pointer-events: none;
-  border-inline-start: var(--border-width-medium) solid var(--border-brand-subtle);
+  border-inline-start: var(--border-width-medium) solid var(--rail-line);
 }
 /* The group's first row: the line starts at the row's middle and turns in toward it. */
 .rail.railDown:not(.railUp)::before {
   top: 50%; bottom: 0;
-  border-top: var(--border-width-medium) solid var(--border-brand-subtle); border-start-start-radius: var(--radius-medium);
+  border-top: var(--border-width-medium) solid var(--rail-line); border-start-start-radius: var(--radius-medium);
 }
 /* The group's last row: the line comes down to the row's middle and turns in. */
 .rail.railUp:not(.railDown)::before {
   top: 0; bottom: 50%;
-  border-bottom: var(--border-width-medium) solid var(--border-brand-subtle); border-end-start-radius: var(--radius-medium);
+  border-bottom: var(--border-width-medium) solid var(--rail-line); border-end-start-radius: var(--radius-medium);
 }
 /* A row inside the group: the line runs through, with a tick in toward the row. */
 .rail.railUp.railDown::before { top: 0; bottom: 0; inset-inline-end: auto; }
 .rail.railUp.railDown::after {
   content: ""; position: absolute; top: 50%; inset-inline: 50% 0; pointer-events: none;
-  border-top: var(--border-width-medium) solid var(--border-brand-subtle);
+  border-top: var(--border-width-medium) solid var(--rail-line);
 }
 /* The badge for a seam sits on the row's top line, over the bracket. */
 .seam { position: absolute; top: 0; inset-inline-start: 50%; translate: -50% -50%; z-index: 2; display: flex; }
@@ -245,7 +246,9 @@
 .joinSwitch:hover .joinBadge, .joinSwitch:focus-visible .joinBadge,
 .groupHot .joinSwitch[data-join="and"] .joinBadge { display: none; }
 .joinSwitch:hover .joinIcon { border-color: var(--border-brand-hover); }
-.rail.groupHot::before, .rail.groupHot::after { border-color: var(--border-brand); }
+/* Hovering a group darkens every part of its bracket at once: the line, its turn-ins and its ticks all draw in
+   --rail-line, so one change covers them, whatever rule drew each part. */
+.table > tbody > tr > td.rail.groupHot { --rail-line: var(--border-brand); }
 /* rowJoin motion. The hover colour fades. A clicked join traces its connector (traceJoin in DataGrid.tsx): a path
    over the rail, in the brand line colour, that draws from one row into the other or pulls back out. */
 .rail::before, .rail::after {
