@@ -471,10 +471,41 @@ export function DataGrid({
   const moveRow = (i: number, by: number) => {
     const j = i + by;
     if (j < 0 || j >= rows.length) return;
+    // Note where each row sits now, so the rows can slide from there to their new places once they render.
+    flipFrom.current = new Map([...rowEls.current].map(([id, el]) => [id, el.getBoundingClientRect().top]));
     const next = [...rows];
     [next[i], next[j]] = [next[j], next[i]];
     commit(next);
   };
+  // A moved row and the neighbour it swapped with slide from where they were to where they are (FLIP), over the
+  // kit's expand motion. Reduced motion skips the slide; rows the move did not shift do not animate.
+  const rowEls = useRef(new Map<string, HTMLTableRowElement>());
+  const flipFrom = useRef<Map<string, number> | null>(null);
+  useLayoutEffect(() => {
+    const from = flipFrom.current;
+    flipFrom.current = null;
+    if (!from || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    rowEls.current.forEach((el, id) => {
+      const top = from.get(id);
+      const dy = top === undefined ? 0 : top - el.getBoundingClientRect().top;
+      if (!dy || typeof el.animate !== "function") return;
+      const css = getComputedStyle(el);
+      // The token resolves to seconds or milliseconds (".24s" or "240ms"); animate() takes milliseconds.
+      const raw = css.getPropertyValue("--motion-expand-duration").trim();
+      const duration = (parseFloat(raw) || 0) * (raw.endsWith("ms") ? 1 : 1000);
+      const easing = css.getPropertyValue("--motion-expand-easing").trim() || "ease";
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration, easing });
+    });
+  }, [rows]);
+  // Brackets draw in only after the grid has mounted, so a page never opens on a drawing animation.
+  // React does not own data-live, so it stays once set. Setting it starts the draw on every bracket already shown,
+  // so those are finished at once: only brackets made after the table first shows draw in.
+  useEffect(() => {
+    const table = tableRef.current;
+    if (!table || table.hasAttribute("data-live")) return;
+    table.setAttribute("data-live", "");
+    table.getAnimations?.({ subtree: true }).forEach((a) => a.finish());
+  });
   // rowJoin: each row holds how it joins the row above it. Anything but "or" reads as AND, so a new row joins with AND.
   const joinOf = (row: DataGridRow | undefined): DataGridJoin =>
     rowJoin && (row?.[rowJoin.key] ?? "").trim().toLowerCase() === "or" ? "or" : "and";
@@ -496,7 +527,7 @@ export function DataGrid({
           aria-label={`Row ${above} ${word} row ${n}. ${action}`}
           onClick={() => rowJoin && setValue(row.id, rowJoin.key, j === "and" ? "or" : "and")}
         >
-          <span aria-hidden="true" className={styles.joinBadge}>{badge}</span>
+          <span key={j} aria-hidden="true" className={styles.joinBadge}>{badge}</span>
           <span aria-hidden="true" className={styles.joinIcon}><Icon name={j === "and" ? "link_off" : "link"} size="xs" /></span>
         </button>
       </Tooltip>
@@ -846,7 +877,9 @@ export function DataGrid({
               const name = (rowLabel ?? firstKey) ? row[(rowLabel ?? firstKey) as string] : "";
               return (
               <Fragment key={row.id}>
-              <tr aria-selected={selectable ? on : undefined} onMouseEnter={hoverable ? () => setHotGroup(group) : undefined}>
+              <tr
+                ref={(el) => { if (el) rowEls.current.set(row.id, el); else rowEls.current.delete(row.id); }}
+                aria-selected={selectable ? on : undefined} onMouseEnter={hoverable ? () => setHotGroup(group) : undefined}>
                 {railed && (
                   <td className={[styles.rail, joinUp ? styles.railUp : "", joinDown ? styles.railDown : "", hotGroup === group && (joinUp || joinDown) ? styles.groupHot : ""].join(" ")}>
                     {prev && <span className={styles.seam}>{joinChip(row, aboveN, i + 1)}</span>}
