@@ -151,7 +151,7 @@ export function DataGrid({
   const [innerRows, setInnerRows] = useState(defaultRows);
   const rows = rowsProp ?? innerRows;
   const [editing, setEditing] = useState<Spot | null>(null);
-  // rowJoin rail: the AND group the pointer is over, so its bracket darkens and its seams show the unlink icon.
+  // rowJoin rail: the AND group the pointer is over, so its seams show the unlink icon.
   const [hotGroup, setHotGroup] = useState<number | null>(null);
   const [draft, setDraftValue] = useState("");
   // The suggestion the arrow keys are on, by its place in the shown list (-1: none, so Enter saves what is typed).
