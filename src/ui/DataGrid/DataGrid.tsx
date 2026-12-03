@@ -1026,10 +1026,12 @@ export function DataGrid({
   );
 }
 
-// The connector a clicked join draws or pulls back, as a path laid over the rail from the upper row's middle to the
-// lower row's, turning in to each like the bracket does. Joining, it draws in (stroke-dashoffset 1 to 0) while the
-// bracket's new parts stay clipped, then fades into the bracket; splitting, the bracket is already gone and the path
-// pulls back up out of the lower row. Every value comes from the kit's tokens.
+// The connector a clicked join draws or pulls back, laid over the rail as paths in the bracket's own colour.
+// Joining: one line draws from the upper row's middle down into the lower row's, while the bracket's new parts wait
+// (a part that is all new waits hidden; a row that only gained half its line keeps the old half showing).
+// Splitting: that line pulls back up out of the lower row, and each new end of the two groups left behind (the
+// upper row's turn-in at the bottom, the lower row's at the top) draws out from its line into its row.
+// Every value comes from the kit's tokens.
 function traceJoin(rail: HTMLElement, up: HTMLElement, down: HTMLElement, joining: boolean) {
   if (typeof rail.animate !== "function") return;
   const css = getComputedStyle(rail);
@@ -1040,34 +1042,53 @@ function traceJoin(rail: HTMLElement, up: HTMLElement, down: HTMLElement, joinin
   const top = up.getBoundingClientRect();
   const low = down.getBoundingClientRect();
   const w = rail.getBoundingClientRect().width;
+  // Where the bracket draws: its upright, a tick or start turn-in (border on top of the row's middle) and an end
+  // turn-in (border under it).
   const cx = w / 2 + bw / 2;
   const y1 = top.height / 2 + bw / 2;
   const y2 = low.top - top.top + low.height / 2 - bw / 2;
+  const draw: KeyframeAnimationOptions = {
+    duration: ms("--motion-expand-duration"), easing: css.getPropertyValue("--motion-ease-emphasized").trim() || "ease-out", fill: "forwards",
+  };
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("class", styles.trace);
   svg.setAttribute("width", String(w));
-  svg.setAttribute("height", String(y2 + bw));
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", `M ${w} ${y1} H ${cx + r} A ${r} ${r} 0 0 0 ${cx} ${y1 + r} V ${y2 - r} A ${r} ${r} 0 0 0 ${cx + r} ${y2} H ${w}`);
-  path.setAttribute("pathLength", "1");
-  path.setAttribute("stroke-width", String(bw));
-  svg.appendChild(path);
+  svg.setAttribute("height", String(y2 + bw + r));
   rail.appendChild(svg);
-  const draw = { duration: ms("--motion-expand-duration"), easing: css.getPropertyValue("--motion-ease-emphasized").trim() || "ease-out" };
-  const fade = { duration: ms("--motion-interaction-duration"), easing: css.getPropertyValue("--motion-interaction-easing").trim() || "ease-out" };
-  const done = () => svg.remove();
+  const runs: Promise<unknown>[] = [];
+  const line = (d: string, from: number, to: number) => {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("pathLength", "1");
+    path.setAttribute("stroke-width", String(bw));
+    svg.appendChild(path);
+    runs.push(path.animate([{ strokeDashoffset: from }, { strokeDashoffset: to }], draw).finished);
+  };
+  // Keep part of the bracket back for as long as the lines draw.
+  const hold = (el: Element | null, frame: Keyframe, pseudoElement = "::before") =>
+    el?.animate([frame, frame], { duration: draw.duration, pseudoElement });
+  const downRail = down.querySelector(`.${styles.rail}`);
+  const has = (el: Element | null, cls: string) => Boolean(el?.classList.contains(cls));
+  const link = `M ${w} ${y1} H ${cx + r} A ${r} ${r} 0 0 0 ${cx} ${y1 + r} V ${y2 - r} A ${r} ${r} 0 0 0 ${cx + r} ${y2} H ${w}`;
   if (joining) {
-    // Hold back the bracket's new parts while the line draws: the upper row's lower half, the lower row's upper half.
-    const downRail = down.querySelector(`.${styles.rail}`);
-    const hold = { duration: draw.duration, pseudoElement: "::before" };
-    rail.animate([{ clipPath: "inset(0 0 50% 0)" }, { clipPath: "inset(0 0 50% 0)" }], hold);
-    rail.animate([{ opacity: 0 }, { opacity: 0 }], { ...hold, pseudoElement: "::after" });
-    downRail?.animate([{ clipPath: "inset(50% 0 0 0)" }, { clipPath: "inset(50% 0 0 0)" }], hold);
-    path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { ...draw, fill: "forwards" }).finished
-      .then(() => svg.animate([{ opacity: 1 }, { opacity: 0 }], fade).finished).then(done, done);
+    hold(rail, has(rail, styles.railUp) ? { clipPath: "inset(0 0 50% 0)" } : { opacity: 0 });
+    hold(rail, { opacity: 0 }, "::after");
+    hold(downRail, has(downRail, styles.railDown) ? { clipPath: "inset(50% 0 0 0)" } : { opacity: 0 });
+    line(link, 1, 0);
   } else {
-    path.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], { ...draw, fill: "forwards" }).finished.then(done, done);
+    line(link, 0, 1);
+    const corner = `${r + bw}px`;
+    if (has(rail, styles.railUp)) {
+      hold(rail, { clipPath: `inset(0 0 ${corner} 0)` });
+      line(`M ${cx} ${y1 - bw - r} A ${r} ${r} 0 0 0 ${cx + r} ${y1 - bw} H ${w}`, 1, 0);
+    }
+    if (has(downRail, styles.railDown)) {
+      hold(downRail, { clipPath: `inset(${corner} 0 0 0)` });
+      line(`M ${cx} ${y2 + bw + r} A ${r} ${r} 0 0 1 ${cx + r} ${y2 + bw} H ${w}`, 1, 0);
+    }
   }
+  const done = () => svg.remove();
+  Promise.all(runs).then(done, done);
 }
