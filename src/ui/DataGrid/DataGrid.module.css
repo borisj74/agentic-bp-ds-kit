@@ -249,6 +249,22 @@
 /* Hovering a group darkens every part of its bracket at once: the line, its turn-ins and its ticks all draw in
    --rail-line, so one change covers them, whatever rule drew each part. */
 .table > tbody > tr > td.rail.groupHot { --rail-line: var(--border-brand); }
+/* Hover fades the bracket's colour; its shape (turn-in or tick) always changes at once. */
+.rail::before, .rail::after { transition: border-color var(--motion-interaction-duration) var(--motion-interaction-easing); }
+/* A row just joined to the row above: only its own rail piece draws in, down from the seam it joined at, then its
+   badge fades back in. Neighbours that turn from a turn-in to a tick, splits and moves change at once. */
+@keyframes railDraw { from { clip-path: inset(0 0 100% 0); } }
+@keyframes seamIn { from { opacity: 0; } }
+.rail[data-joining]::before, .rail[data-joining]::after {
+  animation: railDraw var(--motion-expand-duration) var(--motion-interaction-easing) both;
+}
+.rail[data-joining] .seam {
+  animation: seamIn var(--motion-interaction-duration) var(--motion-interaction-easing) var(--motion-expand-duration) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail::before, .rail::after { transition: none; }
+  .rail[data-joining]::before, .rail[data-joining]::after, .rail[data-joining] .seam { animation: none; }
+}
 /* rowJoin display column: a Join column after #, Where on the first row and a badge on the rest. */
 .table td.joinCol { width: 1%; padding: 0 var(--space-small); white-space: nowrap; }
 .table .stickyJoin { position: sticky; inset-inline-start: var(--data-grid-join-offset, 0); z-index: 1; }

@@ -541,6 +541,30 @@ describe("DataGrid rowJoin and suggestions", () => {
     expect(screen.getByRole("button", { name: /^Row 3 AND row 4/ })).toHaveAccessibleDescription("Separate rows 3 and 4");
   });
 
+  it("draws in only the row that joins: a 4th row joining a group of 3 animates alone", async () => {
+    const FOUR: DataGridRow[] = [
+      { id: "a", field: "call_type", condition: "in", value: "Local", join: "" },
+      { id: "b", field: "time_band", condition: "equals", value: "Weekend", join: "and" },
+      { id: "c", field: "destination_zone", condition: "equals", value: "2", join: "and" },
+      { id: "d", field: "duration", condition: "greater", value: "60", join: "or" },
+    ];
+    render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={FOUR} rowJoin={{ key: "join" }} />);
+    const ends = (tr: HTMLElement) => {
+      const cls = railOf(tr).className;
+      return `${cls.includes("railUp") ? "up" : ""}${cls.includes("railDown") ? "down" : ""}` || "none";
+    };
+    const joining = () => bodyRows().map((tr) => railOf(tr).hasAttribute("data-joining"));
+    expect(bodyRows().map(ends)).toEqual(["down", "updown", "up", "none"]);
+    expect(joining()).toEqual([false, false, false, false]);
+    await userEvent.click(screen.getByRole("button", { name: "Row 3 OR row 4. Join rows 3 and 4" }));
+    // Only row 4 animates. Rows 1 and 2 keep their pieces; row 3 turns from an end into a tick at once.
+    expect(joining()).toEqual([false, false, false, true]);
+    expect(bodyRows().map(ends)).toEqual(["down", "updown", "updown", "up"]);
+    // A split draws nothing.
+    await userEvent.click(screen.getByRole("button", { name: "Row 3 AND row 4. Separate rows 3 and 4" }));
+    expect(joining()).toEqual([false, false, false, false]);
+  });
+
   it("switches a join when its badge is clicked, and the bracket follows", async () => {
     const onRowsChange = vi.fn();
     render(<DataGrid label="Conditions" columns={RULE_COLUMNS} defaultRows={JOINED} rowJoin={{ key: "join" }} onRowsChange={onRowsChange} />);
