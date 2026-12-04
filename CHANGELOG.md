@@ -4,6 +4,12 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.5 — 2026-12-04
+
+### Changed
+
+- The tree Cell's toggle square no longer clips what it holds. The 12px square was hiding anything that reached past the 10px inside its outline, which would shave a glyph on every side instead of centring it; the plus and minus it draws today were never cut. The square, its outline and where the glyph sits are unchanged.
+
 ## v0.12.4 — 2026-12-03
 
 ### Changed
