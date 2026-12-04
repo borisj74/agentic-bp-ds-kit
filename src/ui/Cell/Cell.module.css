@@ -74,14 +74,19 @@
 .lines .boxToggle[data-above]::before { inset-block-start: calc(var(--pad-y) * -1); inset-block-end: calc(50% + var(--icon-size-xsmall) / 2); }
 .lines .boxToggle[data-below]::after { inset-block-start: calc(50% + var(--icon-size-xsmall) / 2); inset-block-end: calc((var(--pad-y) + var(--border-width-thin)) * -1); }
 .box {
-  /* Above the connector, which is drawn by the cell around it. */
-  position: relative; z-index: 1; display: block; box-sizing: border-box; overflow: hidden;
+  /* Above the connector, which is drawn by the cell around it. No overflow rule: the glyph box is the same 12px as
+     the square, so 1px of it lies over the outline on each side, and clipping there would shave the add and remove
+     strokes rather than centre them. */
+  position: relative; z-index: 1; display: block; box-sizing: border-box;
   width: var(--icon-size-xsmall); height: var(--icon-size-xsmall); margin: 0; padding: 0;
   border: var(--border-width-thin) solid var(--border-info-intense); background: var(--surface-flat);
   color: var(--icon-info-intense); cursor: pointer;
 }
-/* The glyph is centred on the square itself, not on the 10px inside its outline. */
-.box > :first-child {
+/* The glyph is centred on the square itself, not on the 10px inside its outline: half the 10px inner box plus the
+   1px border is half the square, whatever the border is, and the translate takes off half the glyph. Every child
+   rather than the first, so the hidden label can move without the glyph sliding off centre. A grid or flex centre
+   cannot do this — both push an item wider than the inner box back to the start edge. */
+.box > * {
   position: absolute; inset-inline-start: 50%; inset-block-start: 50%; transform: translate(-50%, -50%);
 }
 .box:hover { background: var(--bg-info-faint); }
