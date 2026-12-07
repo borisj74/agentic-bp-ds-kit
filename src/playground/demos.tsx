@@ -1379,7 +1379,14 @@ const RECORD_INVOICES = [
   { id: "r4", invoice: <Cell type="link" label="INV-29133" onClick={() => {}} />, date: "05/31/2026", due: "06/30/2026", amount: "$10,980.25", status: <Cell type="badge" label="Paid" intent="success" /> },
 ];
 
-export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop", columns = 2, loading = false, loadingShape }: { sticky?: boolean; shell?: boolean; stage?: string; columns?: FormColumns; loading?: boolean; loadingShape?: RecordPageLoadingShape }) {
+// How the harness drives the record: default is the record with its numbers and its actions beside the name;
+// readOnly is the read-only record, actions in the bar and no Scoreboard.
+export type RecordPageDemoView = "default" | "readOnly";
+
+export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop", columns = 2, loading = false, loadingShape, view = "default" }: { sticky?: boolean; shell?: boolean; stage?: string; columns?: FormColumns; loading?: boolean; loadingShape?: RecordPageLoadingShape; view?: RecordPageDemoView }) {
+  // readOnly is a record you can only read: its own actions sit in the bar rather than beside the name, and it
+  // carries no Scoreboard, because not every record has numbers to show. The edit form is FormPage, not this.
+  const readOnly = view === "readOnly";
   const [tab, setTab] = useState("details");
   const [dark, setDark] = useState(false);
   const [density, setDensity] = useState<AppHeaderDensity>("default");
@@ -1399,7 +1406,7 @@ export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop",
           breadcrumbs={[{ label: "Home", href: "#" }, { label: "Accounts", href: "#" }]}
           title="Apex Digital Services" badge="Active" badgeIntent="success"
           sticky={sticky && compact} loading={loading}
-          actions={<><Button size="sm">Clone</Button><Button size="sm" emphasis="strong" intent="brand">Edit</Button></>}
+          actions={readOnly ? undefined : <><Button size="sm">Clone</Button><Button size="sm" emphasis="strong" intent="brand">Edit</Button></>}
         />
       }
       tabs={<Tabs label="What belongs to this account" items={RECORD_TABS} value={tab} onChange={setTab} />}
@@ -1415,10 +1422,14 @@ export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop",
           loading={loading}
           label="Account details" onRefresh={() => {}}
           moreActions={[{ id: "print", label: "Print", icon: "print" }, { id: "export", label: "Export", icon: "download" }]} onMoreSelect={() => {}}
-          actions={<><Button size="sm">Record payment</Button><Button size="sm" iconStart="add">New invoice</Button></>}
+          actions={
+            readOnly
+              ? <><Button size="sm">Record payment</Button><Button size="sm">Clone</Button><Button size="sm" emphasis="strong" intent="brand">Edit</Button></>
+              : <><Button size="sm">Record payment</Button><Button size="sm" iconStart="add">New invoice</Button></>
+          }
         />
       }
-      summary={<Scoreboard items={RECORD_NUMBERS} />}
+      summary={readOnly ? undefined : <Scoreboard items={RECORD_NUMBERS} />}
     >
       {tab === "details" ? (
         <>

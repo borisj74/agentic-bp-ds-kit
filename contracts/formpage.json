@@ -136,7 +136,7 @@
     },
     {
       "title": "Booting",
-      "usage": "The form as it arrives: the page's own groups, their headers and every field already in place as bars, with the title row keeping More, Cancel and Submit. Nothing moves when the content lands.",
+      "usage": "The form as it arrives: the page's own groups, their headers and every field already in place as bars, with the title row keeping Cancel and Create. It carries no Scoreboard, and the fields boot in two columns with their labels at the start, the shape they land in. Nothing moves when the content lands. This is where the record's edit form boots; the read-only record boots on RecordPage.",
       "items": [
         {
           "props": {
