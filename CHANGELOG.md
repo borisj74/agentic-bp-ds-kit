@@ -4,6 +4,18 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.6 — 2026-12-07
+
+### Added
+
+- A `status-breakdown` widget template: how many records sit in each status, as one kit UsageBar split by status with a kit Legend under it writing each status, its count and its share. Every part of the bar is a used part in its status's colour, so the bar has no empty track — it is the whole count, split. A status with a count of 0 keeps its legend key (0 · 0%) but draws no part. Two to six statuses, in the sizes 4x1, 6x1, 6x2 and 12x1, and the total can sit in the tile header as a neutral kit Count.
+
+### Changed
+
+- Count writes thousands separators, so a header reads 7,989 rather than 7989. Screen readers hear the same.
+- A UsageBar part that is almost nothing still shows. Every part now keeps a minimum width, and the parts still add up to the track instead of spilling past its end. A bar whose parts carry no captions no longer leaves an empty caption row under it taking up space.
+- The `bp-ds-builder` skill covers organisms and page templates, not just tokens, atoms and molecules: what each level is built from, how boot, reflow and columns work inside one, and a pass/fail checklist for a page template.
+
 ## v0.12.5 — 2026-12-04
 
 ### Changed
