@@ -24,7 +24,7 @@
     },
     "actions": {
       "type": "ReactNode",
-      "note": "Kit Buttons or a Dropdown at the end of the header, usually size sm. One strong brand Button per view."
+      "note": "Kit pieces at the end of the header, usually size sm \u2014 Buttons and a Dropdown most often, and anything else the header carries there, like a Count beside the title. One strong brand Button per view."
     },
     "children": {
       "type": "ReactNode",
