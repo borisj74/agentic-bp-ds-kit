@@ -125,6 +125,16 @@ describe("a booting RecordPage follows its own content", () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it("draws no Scoreboard for a record that was given none", () => {
+    // The skeleton follows what the record passes. A read-only record with no numbers boots without a
+    // Scoreboard rather than holding space for one it will never have.
+    record({ summary: undefined });
+    expect(screen.queryByRole("group", { name: "Record numbers", hidden: true })).toBeNull();
+    expect(byClass("card")).toHaveLength(0);
+    // The rest of the record still boots: the tabs and the details are there.
+    expect(bars(document).length).toBeGreaterThan(0);
+  });
+
   describe("loadingShape rows", () => {
     it("keeps the fixed grid instead of the details", () => {
       record({ loadingShape: "rows", loadingRows: 16 });

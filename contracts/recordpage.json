@@ -75,7 +75,7 @@
     "loading": {
       "type": "boolean",
       "default": false,
-      "note": "Booting: the record draws its own content as bars. One bar per tab it has, with the 2px underline under the one that is showing; the details are rendered and each Section, FormDisplay row, Scoreboard card, chart and Table inside draws itself in its own place, so the shape on screen is the shape the record will have. The details and the summary are inert and hidden from screen readers while they are bars, and the record says \"Loading <label>\" once. The notice holds the height it will take. Inside a booting AppShell the page boots with the frame whatever this is set to, and follows the frame's sequence: the frame says once that its content has not arrived, so a screen sets loading in one place, at the top."
+      "note": "Booting: the record draws its own content as bars. One bar per tab it has, with the 2px underline under the one that is showing; the details are rendered and each Section, FormDisplay row, Scoreboard card, chart and Table inside draws itself in its own place, so the shape on screen is the shape the record will have. It draws only what the record passes: a record with no summary boots without a Scoreboard, and the skeleton never assumes one. The details and the summary are inert and hidden from screen readers while they are bars, and the record says \"Loading <label>\" once. The notice holds the height it will take. Inside a booting AppShell the page boots with the frame whatever this is set to, and follows the frame's sequence: the frame says once that its content has not arrived, so a screen sets loading in one place, at the top."
     },
     "loadingShape": {
       "enum": [
@@ -143,19 +143,21 @@
       ]
     },
     {
-      "title": "Booting",
-      "usage": "The record as it arrives: one bar per tab, the bar in its loading state, and the record's own sections and rows already in place as bars. Nothing moves when the details land.",
+      "title": "Booting, read only",
+      "usage": "The read-only record as it arrives: one bar per tab, the bar in its loading state, and the record's own sections and rows already in place as bars. Its actions sit in the bar rather than beside the name, and it draws no Scoreboard, because a record is not assumed to have numbers to show. Nothing moves when the details land. The form you edit the record in boots on FormPage.",
       "items": [
         {
           "props": {
-            "loading": true
+            "loading": true,
+            "view": "readOnly"
           },
           "caption": "loading"
         },
         {
           "props": {
             "loading": true,
-            "loadingShape": "rows"
+            "loadingShape": "rows",
+            "view": "readOnly"
           },
           "caption": "loadingShape rows"
         }
