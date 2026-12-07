@@ -331,7 +331,9 @@ An organism with menus or panels that float (`Toolbar`, `GlobalSearch`, `Dropdow
 
 ### 10.4 Boot inside an organism **[code]**
 
-Five organisms take a `loading` of their own: `AppHeader`, `AppNav`, `PageHeader`, `Section`, `Toolbar`. The recipe is the same in each:
+Five organisms take a `loading` of their own: `AppHeader`, `AppNav`, `PageHeader`, `Section`, `Toolbar`. There are two recipes, and which one a piece uses follows from where it sits.
+
+**Inside the page column** — `PageHeader`, `Section`, `Toolbar`. These read both sources, so the piece draws bars when it is told to and also when the page or frame around it is booting:
 
 ```tsx
 const { skeleton: own } = useBootSkeleton(loading);   // on its own: draws at once
@@ -340,6 +342,10 @@ const booting = own || inPage;
 ```
 
 So a screen says loading **once**, at the top, and every piece under it draws its own bars in its own place (§5.3). An organism that draws its children's blocks — `Toolbar`, `Section`, `Card`, `Timeline` — never reaches the leaf.
+
+**Outside it, in the frame's chrome** — `AppHeader` and `AppNav`. These take `loading` and branch on it directly, with no `useFieldSkeleton`: an early `if (loading)` that returns the bars. That is deliberate, not an omission. `AppShell` wraps only the scrolling page column in `FormLayoutContext { loading: true }`, so the nav and the header sit outside the booting subtree and have no frame boot to inherit — reading it would be reading a context nothing publishes to them.
+
+So when you build a new organism, place it first: a block that stands in the page column reads both; a piece of the frame's own chrome takes `loading` and nothing else.
 
 ### 10.5 Reflow by the box, not the window **[code]**
 
