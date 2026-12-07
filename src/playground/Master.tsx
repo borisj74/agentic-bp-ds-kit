@@ -104,8 +104,13 @@ export function Master({ contract }: { contract: Contract }) {
   // the state to say what it hides.
   const hidden = typeof entry.hide === "function" ? entry.hide(state) : entry.hide ?? [];
   const skip = new Set(["children", ...hidden]);
-  const enums = Object.entries(contract.props).filter(([k, v]) => v.enum && !skip.has(k)).sort(([a], [b]) => Number(b === "size") - Number(a === "size"))
+  // An enum that names a loading value (ListPage and Dashboard `state`) is the page's state, not a look, so it
+  // joins the loading Switches in the States group at the foot of the panel. The loading control then sits in one
+  // place on every page pattern: after the looks, Stage and Boot, and after the Content toggles.
+  const isState = (v: { enum?: unknown[] }) => Boolean(v.enum?.includes("loading"));
+  const enums = Object.entries(contract.props).filter(([k, v]) => v.enum && !skip.has(k) && !isState(v)).sort(([a], [b]) => Number(b === "size") - Number(a === "size"))
     .concat(Object.entries(entry.extras ?? {}).map(([k, v]) => [k, { enum: v.values }]));
+  const stateEnums = Object.entries(contract.props).filter(([k, v]) => !skip.has(k) && isState(v));
   const bools = Object.entries(contract.props).filter(([k, v]) => v.type === "boolean" && !skip.has(k) && !entry.toggles?.[k]);
   const toggles = Object.entries(entry.toggles ?? {});
   const shown = entry.normalize ? entry.normalize(state) : state;
@@ -126,7 +131,7 @@ export function Master({ contract }: { contract: Contract }) {
   };
   const snippetProps = codeProps(shown);
   const snippet = toJsx(contract.name, snippetProps, keys, true, childName);
-  const hasControls = enums.length + bools.length + toggles.length > 0;
+  const hasControls = enums.length + stateEnums.length + bools.length + toggles.length > 0;
   const file = `contracts/${contract.name.toLowerCase()}.json`;
   const figma = figmaUrl(contract);
 
@@ -193,10 +198,18 @@ export function Master({ contract }: { contract: Contract }) {
                   ))}
                 </div>
               )}
-              {bools.length > 0 && (
+              {stateEnums.length + bools.length > 0 && (
                 <div className={styles.group}>
                   <span className={styles.label}>States</span>
-                  {/* State toggles are the real kit Switch. */}
+                  {/* A page state with more than two answers is the kit RadioGroup; its own legend stays hidden under
+                      the group label. On and off states are the real kit Switch. */}
+                  {stateEnums.map(([k, v]) => (
+                    <RadioGroup
+                      key={k} legend={entry.labels?.[k] ?? cap(words(k))} hideLegend size="sm"
+                      options={v.enum!.map((opt) => ({ value: String(opt), label: cap(String(opt)) }))}
+                      value={String(state[k])} onChange={(value) => set(k, v.enum!.find((o) => String(o) === value))}
+                    />
+                  ))}
                   {bools.map(([k]) => (
                     <Switch key={k} size="sm" label={cap(words(k))} checked={Boolean(state[k])} onChange={(v) => set(k, v)} />
                   ))}
