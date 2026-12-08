@@ -7,7 +7,7 @@
     "nodeId": "842:83098"
   },
   "intent": "One record: its name and actions at the top, the tabs of what belongs to it, the numbers that matter, and its details in sections underneath.",
-  "usage": "Use RecordPage for a single record: an account, an invoice, a quote. It is a blueprint: it composes kit pieces and keeps no state of its own, so the screen owns the tab, the sections and what is open. Pass the kit PageHeader as header, with the trail, the record name, its status Badge and the record actions. tabs takes a kit Tabs of what belongs to the record, with counts. notice writes anything that needs saying about the record, as a kit Callout. toolbar takes a kit Toolbar for what acts on the tab that is showing; it stays at the top as the record scrolls, right under the compact header bar. summary takes a kit Scoreboard of the few numbers people came for. children are the details: kit Sections, each holding its FormDisplay rows straight in as children. columns (1, 2 or 3, default 2) and labelPosition (default start) are set once on the RecordPage and every Section of rows, or Form, inside the details follows them unless it sets its own; each column stops at 554px (--layout-column-max) and the rows stay at the start, so on a wide screen the space past the last column stays empty instead of stretching the rows. Never more than 3 columns, even at 2560px and wider. Related lists under the details, a Section holding a kit Table, keep the full width. Sections side by side use .layout-split from contracts/layout.json: two, three with .layout-split--thirds, or four with .layout-split--quarters. The name and the bar stay put; the tabs and the notice scroll away under them. A related list under the details is a Section holding a Table: it flows with the record, and its column names hold under the bar as the rows pass beneath them, the record saying how far down that is in --table-stick-top. One too wide for the record scrolls sideways inside its own box rather than moving the page, and then its names hold at the top of that box instead of under the bar. onStickyChange says when the top has scrolled away: keep that boolean in the screen and pass it to the PageHeader as sticky, so the name shrinks to the kit's compact 52px bar whose trail ends in the record name. It goes in the AppShell page, which owns the page padding. loading is the boot skeleton: the tab strip as one bar per real tab, the bar in its loading state, and the details drawing themselves — every Section its header, every row its label and value, every Scoreboard card, chart and Table its own shape — so the record arrives where its bars stood. loadingShape rows keeps the old fixed grid for a record whose details have not arrived. Inside a booting AppShell the boot skeleton follows the frame's sequence. See contracts/recordpage.json for the full contract.",
+  "usage": "Use RecordPage for a single record: an account, an invoice, a quote. It is a blueprint: it composes kit pieces and keeps no state of its own, so the screen owns the tab, the sections and what is open. Pass the kit PageHeader as header, with the trail, the record name, its status Badge and the record actions. tabs takes a kit Tabs of what belongs to the record, with counts. notice writes anything that needs saying about the record, as a kit Callout. toolbar takes a kit Toolbar for what acts on the tab that is showing; it stays at the top as the record scrolls, right under the compact header bar. summary takes a kit Scoreboard of the few numbers people came for. children are the details: kit Sections, each holding its FormDisplay rows straight in as children. columns (1, 2 or 3, default 2) and labelPosition (default start) are set once on the RecordPage and every Section of rows, or Form, inside the details follows them unless it sets its own; each column stops at 554px (--layout-column-max) and the rows stay at the start, so on a wide screen the space past the last column stays empty instead of stretching the rows. Never more than 3 columns, even at 2560px and wider. Related lists under the details, a Section holding a kit Table, keep the full width. Sections side by side use .layout-split from contracts/layout.json: two, three with .layout-split--thirds, or four with .layout-split--quarters. The name and the bar stay put; the tabs and the notice scroll away under them. A related list under the details is a Section holding a Table: it flows with the record, and its column names hold under the bar as the rows pass beneath them, the record saying how far down that is in --table-stick-top. One too wide for the record scrolls sideways inside its own box rather than moving the page, and then its names hold at the top of that box instead of under the bar. onStickyChange says when the top has scrolled away: keep that boolean in the screen and pass it to the PageHeader as sticky, so the name shrinks to the kit's compact 52px bar whose trail ends in the record name. It goes in the AppShell page, which owns the page padding. loading is the boot skeleton: the tab strip as one bar per real tab, the bar in its loading state, and the details drawing themselves — every Section its header, every row its label and value, every Scoreboard card, chart and Table its own shape — so the record arrives where its bars stood. loadingShape rows keeps the old fixed grid for a record whose details have not arrived. Inside a booting AppShell the boot skeleton follows the frame's sequence. Switching tabs follows one rule however fast the data comes or the user clicks: a tab already opened is reloading, its content held at --opacity-disabled until the new data lands; a tab not opened yet is tabLoading, its content as the boot skeleton. A reload or refresh of the record is reloading too. See contracts/recordpage.json for the full contract.",
   "composes": [
     "PageHeader",
     "Tabs",
@@ -77,6 +77,16 @@
       "default": false,
       "note": "Booting: the record draws its own content as bars. One bar per tab it has, with the 2px underline under the one that is showing; the details are rendered and each Section, FormDisplay row, Scoreboard card, chart and Table inside draws itself in its own place, so the shape on screen is the shape the record will have. It draws only what the record passes: a record with no summary boots without a Scoreboard, and the skeleton never assumes one. The details and the summary are inert and hidden from screen readers while they are bars, and the record says \"Loading <label>\" once. The notice holds the height it will take. Inside a booting AppShell the page boots with the frame whatever this is set to, and follows the frame's sequence: the frame says once that its content has not arrived, so a screen sets loading in one place, at the top."
     },
+    "reloading": {
+      "type": "boolean",
+      "default": false,
+      "note": "A tab already opened that the user comes back to, or the record reloading or refreshing: the numbers and the details stay on screen at the disabled opacity (--opacity-disabled) until the data lands, then fade back to full over --motion-boot-settle. Only the content under the bar dims: the name, the trail, the tabs, the notice and the bar stay at full strength. No scrim and no spinner, and the content stays live, so the filters and the bar's refresh can still be reached. With reduced motion it goes straight back to full, with no fade. A booting or tab-loading record shows its skeleton instead."
+    },
+    "tabLoading": {
+      "type": "boolean",
+      "default": false,
+      "note": "A tab not opened yet: only its content draws the boot skeleton (the summary and the details, as loading draws them), while the name, the tabs and the bar stay live. It follows the boot timing rule: the skeleton waits 200ms so a fast tab never shows one, holds at least 400ms once up, then the content fades in. Coming back to that tab later is reloading, not this."
+    },
     "loadingShape": {
       "enum": [
         "content",
@@ -97,7 +107,8 @@
   },
   "useWhen": [
     "One record with its details in sections.",
-    "A record whose related lists live behind tabs."
+    "A record whose related lists live behind tabs.",
+    "A record whose tabs load their own data: reloading for a tab already opened, tabLoading for one opened the first time."
   ],
   "doNot": [
     "Do not add state to it; it is a blueprint. Keep the tab, the sections and the notice in the screen.",
@@ -108,7 +119,8 @@
     "Do not use raw hex.",
     "Do not wrap the details in a Form just to get columns, or set a width on them. Pass columns to the RecordPage; the Sections follow.",
     "Do not use more than 3 columns, even on a 2560px or wider screen.",
-    "Do not put a related Table into columns. A Section holding a Table stays full width on its own."
+    "Do not put a related Table into columns. A Section holding a Table stays full width on its own.",
+    "Do not cover a reloading record with a scrim or a spinner, or make it inert. It dims to --opacity-disabled and stays live."
   ],
   "a11y": [
     "The record is a region named after label, so a screen reader can jump to it.",
@@ -160,6 +172,18 @@
             "view": "readOnly"
           },
           "caption": "loadingShape rows"
+        }
+      ]
+    },
+    {
+      "title": "Reloading",
+      "usage": "A tab already opened, or the record refreshing: the numbers and the details stay at --opacity-disabled until the data lands, then fade back. The name, the tabs, the notice and the bar stay at full strength and everything stays clickable. A tab opened the first time shows the skeleton instead (tabLoading); switch tabs in Preview to see both.",
+      "items": [
+        {
+          "props": {
+            "reloading": true
+          },
+          "caption": "reloading"
         }
       ]
     }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { DATA_MS, type BootSpeed } from "./BootPlayer";
 import { Callout } from "@/ui/Callout/Callout";
 import { AnchorNav, type AnchorNavProps } from "@/ui/AnchorNav/AnchorNav";
 import { AlertDialog, type AlertDialogProps } from "@/ui/AlertDialog/AlertDialog";
@@ -1383,11 +1384,30 @@ const RECORD_INVOICES = [
 // readOnly is the read-only record, actions in the bar and no Scoreboard.
 export type RecordPageDemoView = "default" | "readOnly";
 
-export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop", columns = 2, loading = false, loadingShape, view = "default" }: { sticky?: boolean; shell?: boolean; stage?: string; columns?: FormColumns; loading?: boolean; loadingShape?: RecordPageLoadingShape; view?: RecordPageDemoView }) {
+export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop", columns = 2, loading = false, reloading = false, tabLoading = false, speed = "off", loadingShape, view = "default" }: { sticky?: boolean; shell?: boolean; stage?: string; columns?: FormColumns; loading?: boolean; reloading?: boolean; tabLoading?: boolean; speed?: BootSpeed; loadingShape?: RecordPageLoadingShape; view?: RecordPageDemoView }) {
   // readOnly is a record you can only read: its own actions sit in the bar rather than beside the name, and it
   // carries no Scoreboard, because not every record has numbers to show. The edit form is FormPage, not this.
   const readOnly = view === "readOnly";
   const [tab, setTab] = useState("details");
+  // The tabs opened so far, and what the tab that is showing is waiting for: a tab opened before reloads (its
+  // content held at --opacity-disabled), a tab opened the first time boots (its content as the skeleton). Boot speed says how
+  // long its data takes; with Boot off it takes the typical time. A click before the last load lands starts over,
+  // so rapid switching follows the same rule.
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(["details"]));
+  const [pending, setPending] = useState<"reload" | "first" | null>(null);
+  const landing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(landing.current), []);
+  const wait = (kind: "reload" | "first") => {
+    clearTimeout(landing.current);
+    setPending(kind);
+    landing.current = setTimeout(() => setPending(null), DATA_MS[speed === "off" ? "typical" : speed]);
+  };
+  const openTab = (id: string) => {
+    if (id === tab) return;
+    wait(visited.has(id) ? "reload" : "first");
+    setVisited((v) => new Set(v).add(id));
+    setTab(id);
+  };
   const [dark, setDark] = useState(false);
   const [density, setDensity] = useState<AppHeaderDensity>("default");
   const [notice, setNotice] = useState(true);
@@ -1401,6 +1421,7 @@ export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop",
   const record = (
     <RecordPage
       label="Account" sticky={sticky} onStickyChange={setCompact} columns={columns} loading={loading} loadingShape={loadingShape}
+      reloading={reloading || pending === "reload"} tabLoading={tabLoading || pending === "first"}
       header={
         <PageHeader
           breadcrumbs={[{ label: "Home", href: "#" }, { label: "Accounts", href: "#" }]}
@@ -1409,10 +1430,10 @@ export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop",
           actions={readOnly ? undefined : <><Button size="sm">Clone</Button><Button size="sm" emphasis="strong" intent="brand">Edit</Button></>}
         />
       }
-      tabs={<Tabs label="What belongs to this account" items={RECORD_TABS} value={tab} onChange={setTab} />}
+      tabs={<Tabs label="What belongs to this account" items={RECORD_TABS} value={tab} onChange={openTab} />}
       notice={
         notice ? (
-          <Callout intent="warning" closeButton onDismiss={() => setNotice(false)} actionLabel="Review invoices" onAction={() => setTab("invoices")}>
+          <Callout intent="warning" closeButton onDismiss={() => setNotice(false)} actionLabel="Review invoices" onAction={() => openTab("invoices")}>
             This account has 2 invoices past due, totalling $22,940.00.
           </Callout>
         ) : undefined
@@ -1420,7 +1441,7 @@ export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop",
       toolbar={
         <Toolbar
           loading={loading}
-          label="Account details" onRefresh={() => {}}
+          label="Account details" onRefresh={() => wait("reload")}
           moreActions={[{ id: "print", label: "Print", icon: "print" }, { id: "export", label: "Export", icon: "download" }]} onMoreSelect={() => {}}
           actions={
             readOnly
@@ -1436,7 +1457,7 @@ export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop",
           <Section title="Account information" collapsible>{recordRows(ACCOUNT_FIELDS)}</Section>
           <Section title="Billing information" collapsible>{recordRows(BILLING_FIELDS)}</Section>
           <Section title="Product utilization" collapsible>{recordRows(USAGE_FIELDS)}</Section>
-          <Section title="Recent invoices" actions={<Button size="sm" onClick={() => setTab("invoices")}>View all</Button>}>
+          <Section title="Recent invoices" actions={<Button size="sm" onClick={() => openTab("invoices")}>View all</Button>}>
             <Table columns={RECORD_INVOICE_COLUMNS} rows={RECORD_INVOICES} />
           </Section>
         </>

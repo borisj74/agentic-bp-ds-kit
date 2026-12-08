@@ -8,10 +8,10 @@
       "organism": 29,
       "template": 10
     },
-    "examples": 431,
-    "exampleItems": 723,
-    "props": 1175,
-    "usageRules": 877,
+    "examples": 432,
+    "exampleItems": 724,
+    "props": 1177,
+    "usageRules": 879,
     "piecesWithoutColourLiterals": 92,
     "piecesWithOwnStates": 73
   },
@@ -2104,9 +2104,9 @@
       "level": "template",
       "category": null,
       "intent": "One record: its name and actions at the top, the tabs of what belongs to it, the numbers that matter, and its details in sections underneath.",
-      "props": 14,
-      "examples": 3,
-      "exampleItems": 4,
+      "props": 16,
+      "examples": 4,
+      "exampleItems": 5,
       "composes": [
         "PageHeader",
         "Tabs",
@@ -2119,7 +2119,7 @@
         "Table"
       ],
       "playground": "https://agentic-bp-ds-kit.vercel.app/patterns/recordpage",
-      "usageRules": 11,
+      "usageRules": 13,
       "colourLiterals": 0,
       "importPath": "@/patterns/RecordPage/RecordPage",
       "contract": "https://github.com/borisj74/agentic-bp-ds-kit/blob/main/contracts/recordpage.json",
