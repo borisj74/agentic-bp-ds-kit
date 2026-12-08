@@ -2,7 +2,7 @@
 import { isValidElement, type ReactNode } from "react";
 import { FormLayoutContext, type FieldColumns, type FieldLabelPosition } from "@/ui/Form/FormContext";
 import { Skeleton } from "@/ui/Skeleton/Skeleton";
-import { skeletonBarWidth, useBootSkeleton, useFieldSkeleton } from "@/ui/LoadingLine/boot";
+import { skeletonBarWidth, useBootPhase, useBootSkeleton, useFieldSkeleton } from "@/ui/LoadingLine/boot";
 import { Tabs } from "@/ui/Tabs/Tabs";
 import { useStickyBand } from "../band";
 import { useStickMark } from "../stick";
@@ -29,6 +29,8 @@ export interface RecordPageProps {
   columns?: FieldColumns;
   labelPosition?: FieldLabelPosition;
   loading?: boolean;
+  reloading?: boolean;
+  tabLoading?: boolean;
   loadingShape?: RecordPageLoadingShape;
   loadingRows?: number;
   label?: string;
@@ -56,7 +58,7 @@ function bootTabs(tabs: ReactNode): { width: string; current: boolean }[] {
 // own. It sits in the AppShell page, which owns the page padding.
 export function RecordPage({
   children, header, tabs, notice, toolbar, summary, sticky = true, onStickyChange, columns = 2, labelPosition = "start",
-  loading = false, loadingShape = "content", loadingRows = 16, label,
+  loading = false, reloading = false, tabLoading = false, loadingShape = "content", loadingRows = 16, label,
 }: RecordPageProps) {
   // The skeleton follows the frame's boot sequence; on its own, outside a booting frame, it draws at once.
   const { skeleton: own } = useBootSkeleton(loading);
@@ -64,6 +66,16 @@ export function RecordPage({
   // pattern follows the frame's sequence instead of standing live under the line.
   const inFrame = useFieldSkeleton();
   const booting = own || inFrame;
+  // A tab not opened yet: only the content under the bar boots, while the name, the tabs and the bar stay live.
+  // It keeps the same timing rule as the page's own boot — the skeleton waits 200ms, so a fast tab never flashes
+  // one, then holds at least 400ms, then the content fades in.
+  const tabBoot = useBootPhase(tabLoading && !booting);
+  const contentBooting = booting || tabBoot.showSkeleton;
+  // A tab already opened, or a record refreshing: what is on screen stays, at --opacity-disabled, until the new
+  // data lands and it fades back. It stays live, so the filters and the bar's refresh can still be reached.
+  const dim = reloading && !contentBooting;
+  const contentClass = (base: string) =>
+    [base, dim ? styles.reloading : "", tabBoot.settling ? styles.settling : ""].filter(Boolean).join(" ");
   // The rows fallback splits its rows over two columns however many the record asks for: past two they no longer
   // read as a record, and the Cobalt screen draws two.
   const bootColumns = columns === 1 ? 1 : 2;
@@ -122,14 +134,15 @@ export function RecordPage({
           details follows them unless it sets its own. Sections of Tables keep the full width. loading travels the
           same way: each Section, row, Scoreboard, chart and Table under it draws itself as bars where it will
           stand, so the record arrives in the shape its skeleton held. */}
-      <FormLayoutContext.Provider value={{ columns, labelPosition, loading: booting && loadingShape === "content" }}>
-        {booting && <span className={styles.srOnly} role="status">Loading {label ?? "record"}</span>}
+      <FormLayoutContext.Provider value={{ columns, labelPosition, loading: contentBooting && loadingShape === "content" }}>
+        {contentBooting && <span className={styles.srOnly} role="status">Loading {label ?? "record"}</span>}
+        {dim && <span className={styles.srOnly} role="status">Updating {label ?? "record"}</span>}
         {/* The numbers draw themselves as bars in the content shape; in the rows fallback there is nothing to
             follow, so they wait with the details. */}
-        {summary && (!booting || loadingShape === "content") && (
-          <div className={styles.summary} inert={booting || undefined} aria-hidden={booting || undefined}>{summary}</div>
+        {summary && (!contentBooting || loadingShape === "content") && (
+          <div className={contentClass(styles.summary)} inert={contentBooting || undefined} aria-hidden={contentBooting || undefined}>{summary}</div>
         )}
-        {booting && loadingShape === "rows" ? (
+        {contentBooting && loadingShape === "rows" ? (
           // rows: the fixed grid, for a record that has no details to follow yet (BP COBALT node 2046:30135):
           // two columns filling the content width with no gap between them, each row a 210 shaded label cell with
           // its label bar ending at the cell edge, then the value.
@@ -151,7 +164,7 @@ export function RecordPage({
           // content: the record's own details draw themselves as bars, so nothing moves when they arrive. The
           // tree is inert and hidden from screen readers while it is bars; the one status above says what is
           // loading.
-          <div className={styles.details} inert={booting || undefined} aria-hidden={booting || undefined}>{children}</div>
+          <div className={contentClass(styles.details)} inert={contentBooting || undefined} aria-hidden={contentBooting || undefined} aria-busy={dim || undefined}>{children}</div>
         )}
       </FormLayoutContext.Provider>
     </section>

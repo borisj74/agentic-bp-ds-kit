@@ -71,6 +71,21 @@
 /* The sections of details, one under the other. */
 .details { display: flex; flex-direction: column; gap: var(--layout-gutter-lg); min-width: 0; }
 
+/* Reloading — a tab already opened, or the record refreshing: the numbers and the details stay on screen at
+   --opacity-disabled, with no scrim and no spinner, and fade back over --motion-boot-settle when the data lands.
+   The dim is at once; only the way back fades. The name, the tabs and the bar are not in here, so they stay at
+   full strength, and nothing is inert: the filters and the bar's refresh can still be reached. */
+.summary, .details { transition: opacity var(--motion-boot-settle) var(--motion-ease-out); }
+.reloading { opacity: var(--opacity-disabled); transition: none; }
+/* A tab's first load ends the way the page's boot does: its content fades in over --motion-boot-settle. */
+.settling { animation: settle var(--motion-boot-settle) var(--motion-ease-out); }
+@keyframes settle { from { opacity: var(--opacity-0); } }
+/* No fade for anyone who asked for no motion: dimmed straight back to full. */
+@media (prefers-reduced-motion: reduce) {
+  .summary, .details { transition: none; }
+  .settling { animation: none; }
+}
+
 /* Booting (BP COBALT node 2046:30135): the tab strip as bars with a 2px underline under the one that is
    showing, then, in the rows fallback, the record's label and value rows 37 apart in two columns. Nothing here is
    a block of its own: it is the shape the details will take once they arrive. */

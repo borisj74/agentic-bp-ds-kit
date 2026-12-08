@@ -2141,12 +2141,13 @@ export const registry: Record<string, Entry> = {
   },
   RecordPage: {
     // The pattern in the frame, driven the way a screen would drive it: the tab and the notice live outside it.
-    render: ({ sticky, shell, stage, columns, loading, loadingShape, boot, view }) => (
+    render: ({ sticky, shell, stage, columns, loading, reloading, tabLoading, loadingShape, boot, view }) => (
       <BootPlayer speed={(boot as BootSpeed) ?? "off"}>
         {(booting) => (
           <RecordPageDemo
             sticky={sticky !== false} shell={shell !== false} stage={String(stage ?? "desktop")}
             columns={columns === 3 ? 3 : columns === 1 ? 1 : 2} loading={booting || loading === true}
+            reloading={reloading === true} tabLoading={tabLoading === true} speed={(boot as BootSpeed) ?? "off"}
             loadingShape={loadingShape === "rows" ? "rows" : "content"}
             view={view === "readOnly" ? "readOnly" : "default"}
           />
@@ -2158,7 +2159,7 @@ export const registry: Record<string, Entry> = {
     labels: { loadingShape: "Skeleton shape", view: "Record" },
     toggles: { sticky: { label: "Top stays put", default: true }, shell: { label: "In the app frame", default: true } },
     extras: { view: { values: ["default", "readOnly"], default: "default" }, stage: { values: ["desktop", "laptop", "tablet", "phone", "1920", "2560", "3008"], default: "desktop" }, boot: { values: ["off", "fast", "typical", "slow"], default: "off" } },
-    hint: "Boot plays the record's load over time and reads out the skeleton's timing rule as it runs. Columns lays the details out in one, two or three; below 1280px of viewport they are always one, and above it each column stops at 554px, so on a big screen the space past the last one stays empty, and the related invoices under the details keep the full width. Stage 1920, 2560 and 3008 draws the frame at that screen's real width, scaled down to fit. Stage narrows the box the frame lives in, so watch the record on a phone. Walk the record's tabs, fold a section of details away, dismiss the notice, and scroll: the name stays at the top and shrinks to one compact line whose trail ends in the record, while the tabs scroll away under it and the bar holds still beneath the name. Skeleton shape says what a loading record draws: content follows this record's own sections and rows, with one tab bar per tab it has and the underline under the one that is showing; rows is the fallback grid for a record whose details have not arrived. Record switches between the record with its numbers and its actions beside the name, and readOnly, the read-only record whose actions sit in the bar and which carries no Scoreboard, because not every record has numbers to show; the form you edit it in is FormPage. Turn the frame off to see the record on its own.",
+    hint: "Boot plays the record's load over time and reads out the skeleton's timing rule as it runs. Columns lays the details out in one, two or three; below 1280px of viewport they are always one, and above it each column stops at 554px, so on a big screen the space past the last one stays empty, and the related invoices under the details keep the full width. Stage 1920, 2560 and 3008 draws the frame at that screen's real width, scaled down to fit. Stage narrows the box the frame lives in, so watch the record on a phone. Walk the record's tabs, fold a section of details away, dismiss the notice, and scroll: the name stays at the top and shrinks to one compact line whose trail ends in the record, while the tabs scroll away under it and the bar holds still beneath the name. Skeleton shape says what a loading record draws: content follows this record's own sections and rows, with one tab bar per tab it has and the underline under the one that is showing; rows is the fallback grid for a record whose details have not arrived. Record switches between the record with its numbers and its actions beside the name, and readOnly, the read-only record whose actions sit in the bar and which carries no Scoreboard, because not every record has numbers to show; the form you edit it in is FormPage. Switch tabs to see how a tab loads: a tab you have opened before reloads, its content held at the disabled opacity token (48%) and fading back when the data lands, while the name, the tabs and the bar stay at full strength; a tab opened the first time shows the skeleton until its content arrives. Boot sets how long the data takes (typical when off), and the bar's refresh reloads the tab the same way. Reloading and Tab loading under States hold either state still. Turn the frame off to see the record on its own.",
     block: true,
     wide: true,
     page: <RecordPageDemo sticky shell />,

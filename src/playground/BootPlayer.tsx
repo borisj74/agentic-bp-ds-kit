@@ -9,7 +9,7 @@ export type BootSpeed = "off" | "fast" | "typical" | "slow";
 
 // How long the screen's data takes to land. fast is deliberately inside the 200ms the line runs alone, so the
 // skeleton never appears at all — the branch of the rule that is easiest to miss.
-const DATA_MS: Record<Exclude<BootSpeed, "off">, number> = { fast: 120, typical: 900, slow: 2500 };
+export const DATA_MS: Record<Exclude<BootSpeed, "off">, number> = { fast: 120, typical: 900, slow: 2500 };
 
 type Step = { phase: Exclude<BootPhase, "idle">; label: string };
 const STEPS: Step[] = [
