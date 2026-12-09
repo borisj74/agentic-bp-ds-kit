@@ -282,21 +282,22 @@ export function AppNav({
   const titleId = `${panelId}-title`;
   // Both lists hold menus, so the widest link in either one sets the menu width.
   const menuSections = sections.filter((item) => (item.children ?? []).length > 0);
-  // Booting: the rail keeps its brand fill and its 48px rows, with an icon block and a label bar where each
-  // section's name will be. The blocks take the brand tone — the page's own white, held back — since grey on
-  // the rail would read as a hole in it. One row per section the nav was given, so nothing moves when it lands.
+  // Booting: the rail keeps its 48px rows, with an icon block and a label bar where each section's name will be,
+  // but it is theme-neutral: a grey band with band-tone blocks, never the brand fill. The skeleton paints before
+  // the customer's theme has loaded, so a brand fill here would flash this kit's blue on a white-label org.
+  // One row per section the nav was given, so nothing moves when it lands.
   if (loading) {
     const rows = (list: AppNavEntry[], offset: number) =>
       list.filter((e) => isEntry<AppNavItem>(e)).map((item, i) => (
         <li key={item.id} className={styles.bootRow}>
           <Skeleton
-            shape="rect" tone="brand" animation="pulse"
+            shape="rect" tone="band" animation="pulse"
             width="var(--skeleton-nav-icon)" height="var(--skeleton-nav-icon)"
             label={offset + i === 0 ? "Loading navigation" : ""}
           />
           {expanded && (
             <Skeleton
-              shape="rect" tone="brand" animation="pulse"
+              shape="rect" tone="band" animation="pulse"
               width={BOOT_LABELS[(offset + i) % BOOT_LABELS.length]} height="var(--skeleton-nav-label)" label=""
             />
           )}
@@ -304,7 +305,7 @@ export function AppNav({
       ));
     return (
       <nav aria-label={label} aria-busy="true" className={[styles.nav, expanded ? styles.expanded : ""].join(" ")}>
-        <div className={styles.rail}>
+        <div className={[styles.rail, styles.bootRail].join(" ")}>
           <ul className={styles.list}>{rows(items, 0)}</ul>
           {endItems.length > 0 && <ul className={[styles.list, styles.end].join(" ")}>{rows(endItems, items.length)}</ul>}
         </div>

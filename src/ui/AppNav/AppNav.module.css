@@ -162,6 +162,10 @@
   .rail, .panel, .panel[data-open="true"] { transition: none; }
 }
 
+/* Booting: theme-neutral. The rail is a grey band, never the brand fill, since it paints before the customer's
+   theme loads; its blocks take the Skeleton band tone. */
+.bootRail { background: var(--bg-neutral-subtle); }
+
 /* Booting: a row the same height as a real section, with the icon block where the icon goes and the label bar
    where the name goes, so the rail keeps its rhythm until the nav arrives. */
 .bootRow {
