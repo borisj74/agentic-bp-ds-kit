@@ -14,6 +14,8 @@ export interface AppNavGroup { label: string; items: AppNavLink[] }
 export type AppNavChild = AppNavLink | AppNavGroup | AppNavDivider;
 export interface AppNavItem { id: string; label: string; icon: string; href?: string; children?: AppNavChild[] }
 export type AppNavEntry = AppNavItem | AppNavDivider;
+/** The booting rail's fill: brand keeps the brand rail; neutral is a grey band, proposed for white-label orgs. */
+export type AppNavLoadingFill = "brand" | "neutral";
 
 export interface AppNavProps {
   items: AppNavEntry[];
@@ -26,6 +28,7 @@ export interface AppNavProps {
   defaultPinned?: boolean;
   onPinnedChange?: (pinned: boolean) => void;
   loading?: boolean;
+  loadingFill?: AppNavLoadingFill;
   label?: string;
 }
 
@@ -44,7 +47,7 @@ const focusables = (el: HTMLElement | null) =>
 
 export function AppNav({
   items, endItems = [], current: currentProp, defaultCurrent, onNavigate, expanded = false,
-  pinned: pinnedProp, defaultPinned = false, onPinnedChange, loading = false, label = "Main",
+  pinned: pinnedProp, defaultPinned = false, onPinnedChange, loading = false, loadingFill = "brand", label = "Main",
 }: AppNavProps) {
   const panelId = useId();
   const navRef = useRef<HTMLElement>(null);
@@ -282,21 +285,24 @@ export function AppNav({
   const titleId = `${panelId}-title`;
   // Both lists hold menus, so the widest link in either one sets the menu width.
   const menuSections = sections.filter((item) => (item.children ?? []).length > 0);
-  // Booting: the rail keeps its brand fill and its 48px rows, with an icon block and a label bar where each
-  // section's name will be. The blocks take the brand tone — the page's own white, held back — since grey on
-  // the rail would read as a hole in it. One row per section the nav was given, so nothing moves when it lands.
+  // Booting: the rail keeps its 48px rows, with an icon block and a label bar where each section's name will be.
+  // loadingFill brand keeps the brand fill, with brand-tone blocks (the page's own white, held back, since grey on
+  // the rail would read as a hole in it). neutral is a grey band with band-tone blocks: proposed for white-label
+  // orgs, since the skeleton paints before the customer's theme has loaded. One row per section the nav was
+  // given, so nothing moves when it lands.
+  const bootTone = loadingFill === "neutral" ? "band" : "brand";
   if (loading) {
     const rows = (list: AppNavEntry[], offset: number) =>
       list.filter((e) => isEntry<AppNavItem>(e)).map((item, i) => (
         <li key={item.id} className={styles.bootRow}>
           <Skeleton
-            shape="rect" tone="brand" animation="pulse"
+            shape="rect" tone={bootTone} animation="pulse"
             width="var(--skeleton-nav-icon)" height="var(--skeleton-nav-icon)"
             label={offset + i === 0 ? "Loading navigation" : ""}
           />
           {expanded && (
             <Skeleton
-              shape="rect" tone="brand" animation="pulse"
+              shape="rect" tone={bootTone} animation="pulse"
               width={BOOT_LABELS[(offset + i) % BOOT_LABELS.length]} height="var(--skeleton-nav-label)" label=""
             />
           )}
@@ -304,7 +310,7 @@ export function AppNav({
       ));
     return (
       <nav aria-label={label} aria-busy="true" className={[styles.nav, expanded ? styles.expanded : ""].join(" ")}>
-        <div className={styles.rail}>
+        <div className={[styles.rail, loadingFill === "neutral" ? styles.bootNeutral : ""].join(" ")}>
           <ul className={styles.list}>{rows(items, 0)}</ul>
           {endItems.length > 0 && <ul className={[styles.list, styles.end].join(" ")}>{rows(endItems, items.length)}</ul>}
         </div>

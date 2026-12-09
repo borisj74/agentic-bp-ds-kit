@@ -13,6 +13,7 @@ import { CopyPrompt } from "./CopyPrompt";
 import { BrandPicker } from "./ThemeControls";
 import { figmaUrl, type FigmaRef } from "./figma";
 import { useCopy, type Copy } from "./useCopy";
+import { BootNavFillContext } from "./bootNavFill";
 
 type PropDef = { type?: string; enum?: (string | number)[]; default?: unknown; note?: string; itemShape?: ItemShape; required?: boolean };
 export interface Example {
@@ -161,14 +162,17 @@ export function Master({ contract }: { contract: Contract }) {
       {tab === "preview" ? (
         <div className={styles.section}>
           <div className={styles.layout} style={entry.panelWidth ? ({ "--panel-w": `${entry.panelWidth}px` } as CSSProperties) : undefined}>
-            <div className={[styles.canvas, hasControls ? "" : styles.canvasFull].join(" ")}>{entry.block ? <div className={[styles.block, entry.wide ? styles.wide : ""].join(" ")}>{entry.render(shown)}</div> : entry.render(shown)}</div>
+            <div className={[styles.canvas, hasControls ? "" : styles.canvasFull].join(" ")}>{/* The "Nav while booting" control reaches the demo frames' kit AppNav through the playground's own context. */}
+              <BootNavFillContext.Provider value={shown.bootNav === "neutral" ? "neutral" : "brand"}>
+                {entry.block ? <div className={[styles.block, entry.wide ? styles.wide : ""].join(" ")}>{entry.render(shown)}</div> : entry.render(shown)}
+              </BootNavFillContext.Provider></div>
             {hasControls && (<aside className={styles.panel} aria-label={`${contract.name} controls`}>
               {enums.map(([k, v]) => {
                 // The control panel is a screen like any other: the kit's own pickers, not a local pair of them.
                 // An enum value can be a number (columns), and the code snippet has to print columns={2}, so the
                 // picker works in strings and the original value comes back by matching on its text.
                 const options = (k === "size" ? order(v.enum!) : v.enum!);
-                const legend = entry.labels?.[k] ?? cap(words(k));
+                const legend = entry.labels?.[k] ?? (k === "bootNav" ? "Nav while booting" : cap(words(k)));
                 const back = (value: string) => set(k, v.enum!.find((o) => String(o) === value));
                 // Size and columns read as one row of chips (sm → lg, 1 → 3). Segmented holds two to five, so a
                 // longer run falls through to the list below.

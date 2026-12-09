@@ -17,7 +17,7 @@ export type { AnchorNavVariant, AnchorNavItem, AnchorNavProps } from "../ui/Anch
 export { AppHeader } from "../ui/AppHeader/AppHeader";
 export type { AppHeaderEnvironmentIntent, AppHeaderDensity, AppHeaderAction, AppHeaderUser, AppHeaderCompany, AppHeaderAssistant, AppHeaderProps } from "../ui/AppHeader/AppHeader";
 export { AppNav } from "../ui/AppNav/AppNav";
-export type { AppNavLink, AppNavDivider, AppNavGroup, AppNavChild, AppNavItem, AppNavEntry, AppNavProps } from "../ui/AppNav/AppNav";
+export type { AppNavLink, AppNavDivider, AppNavGroup, AppNavChild, AppNavItem, AppNavEntry, AppNavLoadingFill, AppNavProps } from "../ui/AppNav/AppNav";
 export { Avatar } from "../ui/Avatar/Avatar";
 export type { AvatarSize, AvatarShape, AvatarProps } from "../ui/Avatar/Avatar";
 export { AvatarGroup } from "../ui/AvatarGroup/AvatarGroup";

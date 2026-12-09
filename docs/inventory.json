@@ -9,9 +9,9 @@
       "template": 10
     },
     "examples": 432,
-    "exampleItems": 724,
-    "props": 1177,
-    "usageRules": 879,
+    "exampleItems": 725,
+    "props": 1178,
+    "usageRules": 881,
     "piecesWithoutColourLiterals": 92,
     "piecesWithOwnStates": 73
   },
@@ -122,14 +122,14 @@
       "level": "organism",
       "category": "navigation",
       "intent": "The app's main navigation: a brand rail of sections on the left, each with an optional second-level menu that flies out beside it.",
-      "props": 11,
+      "props": 12,
       "examples": 5,
-      "exampleItems": 5,
+      "exampleItems": 6,
       "composes": [
         "Button"
       ],
       "playground": "https://agentic-bp-ds-kit.vercel.app/components/appnav",
-      "usageRules": 12,
+      "usageRules": 13,
       "colourLiterals": 0,
       "importPath": "@/ui/AppNav/AppNav",
       "contract": "https://github.com/borisj74/agentic-bp-ds-kit/blob/main/contracts/appnav.json",
@@ -1919,7 +1919,7 @@
         "Section"
       ],
       "playground": "https://agentic-bp-ds-kit.vercel.app/patterns/appshell",
-      "usageRules": 11,
+      "usageRules": 12,
       "colourLiterals": 0,
       "importPath": "@/patterns/AppShell/AppShell",
       "contract": "https://github.com/borisj74/agentic-bp-ds-kit/blob/main/contracts/appshell.json",

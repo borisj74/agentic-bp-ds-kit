@@ -162,6 +162,10 @@
   .rail, .panel, .panel[data-open="true"] { transition: none; }
 }
 
+/* Booting, loadingFill neutral: the rail is a grey band in place of the brand fill, proposed for white-label orgs
+   since the skeleton paints before the customer's theme loads; its blocks take the Skeleton band tone. */
+.bootNeutral { background: var(--bg-neutral-subtle); }
+
 /* Booting: a row the same height as a real section, with the icon block where the icon goes and the label bar
    where the name goes, so the rail keeps its rhythm until the nav arrives. */
 .bootRow {
