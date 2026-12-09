@@ -355,7 +355,8 @@
         "pinned": "Runtime flag with no Figma property on this component set.",
         "defaultPinned": "Uncontrolled initial value. A Figma variant shows one state at a time.",
         "onPinnedChange": "Callback. Figma components carry no event handlers.",
-        "label": "Accessible name. Nothing to draw in Figma."
+        "label": "Accessible name. Nothing to draw in Figma.",
+        "loadingFill": "Proposed booting fill, pending a design decision. The Figma loading variant draws the brand rail only."
       }
     },
     "AppShell": {

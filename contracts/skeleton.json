@@ -7,7 +7,7 @@
     "nodeId": "45:59"
   },
   "intent": "Gray placeholder shapes in the layout of content that is still loading, like lines of text, an avatar or an image, so the page keeps its shape until the data arrives.",
-  "usage": "Use Skeleton while data loads, in the place and rough shape the content will take: text lines for copy, a circle for an avatar, a block for an image, chart or card. It is one component: pick a shape, and for text how many lines (the last is shorter). animation shimmer runs a soft band of light across every skeleton on the page together; pulse fades them in and out; none keeps them still gray. Wrap the real content as children and set loading to false when it is ready: the Skeleton steps aside. Compose several for a card, a list row or a table. For a short line saying work is happening, use TextLoader; for a known amount done, use Meter. tone answers to what the skeleton sits on: default on the page, band on a grey band like the app header, a toolbar or the booting side nav, brand only on a brand-filled surface that has already loaded. Inside a booting AppShell a skeleton follows the frame's sequence rather than its own clock: it waits out the line's first 200ms and is then held at least 400ms. See contracts/skeleton.json for the full contract.",
+  "usage": "Use Skeleton while data loads, in the place and rough shape the content will take: text lines for copy, a circle for an avatar, a block for an image, chart or card. It is one component: pick a shape, and for text how many lines (the last is shorter). animation shimmer runs a soft band of light across every skeleton on the page together; pulse fades them in and out; none keeps them still gray. Wrap the real content as children and set loading to false when it is ready: the Skeleton steps aside. Compose several for a card, a list row or a table. For a short line saying work is happening, use TextLoader; for a known amount done, use Meter. tone answers to what the skeleton sits on: default on the page, band on a grey band like the app header, a toolbar or a neutral booting side nav, brand on the brand side menu. Inside a booting AppShell a skeleton follows the frame's sequence rather than its own clock: it waits out the line's first 200ms and is then held at least 400ms. See contracts/skeleton.json for the full contract.",
   "props": {
     "shape": {
       "enum": [
@@ -56,7 +56,7 @@
         "brand"
       ],
       "default": "default",
-      "note": "What the block sits on, since one grey cannot read everywhere. default: content on the page. band: on a neutral-subtle band — the app header, a toolbar band, Home's search band, the booting side nav. brand: on a brand-filled surface that has already loaded, where the block is the page's own white held back. Never on a boot skeleton: those are theme-neutral, since they paint before the customer's theme."
+      "note": "What the block sits on, since one grey cannot read everywhere. default: content on the page. band: on a neutral-subtle band — the app header, a toolbar band, Home's search band, an AppNav booting with loadingFill neutral. brand: on the brand side menu, where the block is the page's own white held back."
     },
     "loading": {
       "type": "boolean",
@@ -165,7 +165,7 @@
     },
     {
       "title": "Tone",
-      "usage": "default on the page, band on a grey band, brand on a loaded brand surface.",
+      "usage": "default on the page, band on a grey band, brand on the side menu.",
       "items": [
         {
           "props": {

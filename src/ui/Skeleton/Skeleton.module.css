@@ -7,11 +7,10 @@
 .bone { display: block; flex: none; background-color: var(--fill); }
 
 /* Tone, from the Cobalt skeleton block (DSL-199): the fill answers to what the block sits on, since one grey
-   cannot read on white paper, on a grey band and on a brand fill at once.
+   cannot read on white paper, on a grey band and on the brand rail at once.
    default: content on the page. band: on a neutral-subtle band — the app header, a toolbar band, Home's search
-   band, and the booting side nav (boot skeletons are theme-neutral). brand: on a loaded brand surface, where the
-   block is the page's own white, held back so the surface still
-   reads as brand. */
+   band. brand: on the brand side menu, where the block is the page's own white, held back so the rail still
+   reads as the rail. */
 .tone-default { --fill: var(--bg-neutral); --gleam: var(--bg-neutral-subtle); }
 .tone-band { --fill: var(--bg-neutral-strong); --gleam: var(--bg-neutral); }
 .tone-brand {

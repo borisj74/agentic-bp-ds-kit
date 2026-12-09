@@ -110,7 +110,7 @@
     "Do not invent a second frame or a per-page grid beside it. Read contracts/layout.json.",
     "Do not use raw hex.",
     "Do not leave the page live under the loading line, and do not draw a page skeleton in the frame. The frame publishes the boot; each piece inside draws its own.",
-    "Do not show brand color while the frame boots. The loading skeleton is theme-neutral, grey with no brand color, and the app loads only the customer's theme: never this kit's theme first with the customer's theme on top."
+    "Do not load this kit's theme first and the customer's theme on top. The app loads only the customer's theme. The booting nav's fill is set on the AppNav (loadingFill): neutral is proposed for white-label orgs, because the skeleton paints before customer branding loads; pending design decision."
   ],
   "a11y": [
     "The page is a main landmark and the assistant a complementary one, so a screen reader can jump between them.",
@@ -138,7 +138,7 @@
     },
     {
       "title": "Booting",
-      "usage": "The frame while the page is still coming: the line over the content column, level with the top of the rail, the bar and the grey rail in their boot state, and the page's own sections, fields and tables drawn as bars where they will stand.",
+      "usage": "The frame while the page is still coming: the line over the content column, level with the top of the rail, the bar and the rail in their boot state, and the page's own sections, fields and tables drawn as bars where they will stand.",
       "items": [
         {
           "props": {

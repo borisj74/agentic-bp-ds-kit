@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { DATA_MS, type BootSpeed } from "./BootPlayer";
+import { useBootNavFill } from "./bootNavFill";
 import { Callout } from "@/ui/Callout/Callout";
 import { AnchorNav, type AnchorNavProps } from "@/ui/AnchorNav/AnchorNav";
 import { AlertDialog, type AlertDialogProps } from "@/ui/AlertDialog/AlertDialog";
@@ -1010,6 +1011,7 @@ function StageFrame({ stage, dark, children }: { stage: string; dark: boolean; c
 }
 
 export function AppShellDemo({ assistant = false, stage = "desktop", navOpen: navOpenProp, ...p }: Omit<AppShellProps, "children" | "assistant"> & { assistant?: boolean; stage?: string }) {
+  const bootNavFill = useBootNavFill();
   // The rail starts open, at 170px, the way the Cobalt screens draw it; on a phone-width stage the nav is a
   // drawer over the page, so there it starts away. The screen owns the boolean, so the menu button still
   // collapses it, and the catalog's own Nav open switch moves it like any other control.
@@ -1065,7 +1067,7 @@ export function AppShellDemo({ assistant = false, stage = "desktop", navOpen: na
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         onPageHeaderStick={setCompact}
         pageHeader={
@@ -1163,6 +1165,7 @@ const LIST_COLUMNS: TableColumn[] = [
 ];
 
 export function ListPageDemo({ state = "ready", shell = false, stage = "desktop", rowsAs = "table", ...p }: Omit<ListPageProps, "children"> & { state?: ListPageState; shell?: boolean; stage?: string; rowsAs?: "table" | "datagrid" }) {
+  const bootNavFill = useBootNavFill();
   // The rail starts open, at 170px, the way the Cobalt screens draw it; on a phone-width stage the nav is a
   // drawer over the page, so there it starts away.
   const [navOpen, setNavOpen] = useState(stage !== "phone");
@@ -1294,7 +1297,7 @@ export function ListPageDemo({ state = "ready", shell = false, stage = "desktop"
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         loading={state === "loading"} loadingLabel="Loading invoices"
         pageHeader={
@@ -1385,6 +1388,7 @@ const RECORD_INVOICES = [
 export type RecordPageDemoView = "default" | "readOnly";
 
 export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop", columns = 2, loading = false, reloading = false, tabLoading = false, speed = "off", loadingShape, view = "default" }: { sticky?: boolean; shell?: boolean; stage?: string; columns?: FormColumns; loading?: boolean; reloading?: boolean; tabLoading?: boolean; speed?: BootSpeed; loadingShape?: RecordPageLoadingShape; view?: RecordPageDemoView }) {
+  const bootNavFill = useBootNavFill();
   // readOnly is a record you can only read: its own actions sit in the bar rather than beside the name, and it
   // carries no Scoreboard, because not every record has numbers to show. The edit form is FormPage, not this.
   const readOnly = view === "readOnly";
@@ -1485,7 +1489,7 @@ export function RecordPageDemo({ sticky = true, shell = true, stage = "desktop",
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         loading={loading} loadingLabel="Loading account"
       >
@@ -1600,6 +1604,7 @@ function Tiles({ children }: { children: ReactNode }) {
 }
 
 export function DashboardDemo({ state = "ready", shell = true, stage = "desktop", ...p }: Omit<DashboardProps, "children"> & { state?: DashboardState; shell?: boolean; stage?: string }) {
+  const bootNavFill = useBootNavFill();
   // The rail starts open, at 170px, the way the Cobalt screens draw it; on a phone-width stage the nav is a
   // drawer over the page, so there it starts away.
   const [navOpen, setNavOpen] = useState(stage !== "phone");
@@ -1799,7 +1804,7 @@ export function DashboardDemo({ state = "ready", shell = true, stage = "desktop"
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         loading={shown === "loading"} loadingLabel="Loading dashboard"
         onPageHeaderStick={setCompact}
@@ -1855,6 +1860,7 @@ const SETTINGS_PLACES: { id: string; title: string; description: string; icon: s
 ];
 
 export function SettingsPageDemo({ shell = true, notice = false, stage = "desktop", ...p }: Omit<SettingsPageProps, "children"> & { shell?: boolean; notice?: boolean; stage?: string }) {
+  const bootNavFill = useBootNavFill();
   // The rail starts open, at 170px, the way the Cobalt screens draw it; on a phone-width stage the nav is a
   // drawer over the page, so there it starts away.
   const [navOpen, setNavOpen] = useState(stage !== "phone");
@@ -1906,7 +1912,7 @@ export function SettingsPageDemo({ shell = true, notice = false, stage = "deskto
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         loading={p.loading} loadingLabel="Loading settings"
         pageHeader={
@@ -1995,6 +2001,7 @@ const FORM_CONTACTS = [
 
 export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns = 2, ...p }:
   Omit<FormPageProps, "children"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns }) {
+  const bootNavFill = useBootNavFill();
   const [dark, setDark] = useState(false);
   const [density, setDensity] = useState<AppHeaderDensity>("default");
   // The rail starts open, at 170px, the way the Cobalt screens draw it; on a phone-width stage the nav is a
@@ -2139,7 +2146,7 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         loading={p.loading} loadingLabel="Loading form"
       >
@@ -2188,6 +2195,7 @@ const USAGE_COLUMNS = [{ value: "a", label: "Column A" }, { value: "b", label: "
 // started, which step is on, what was skipped, when it was saved and whether the steps drawer is open live here.
 // Not a kit piece.
 export function GuidedProcessPageDemo({ shell = true, stage = "desktop", side = "end" }: { shell?: boolean; stage?: string; side?: "start" | "end" }) {
+  const bootNavFill = useBootNavFill();
   const [dark, setDark] = useState(false);
   const [density, setDensity] = useState<AppHeaderDensity>("default");
   // The rail starts open, at 170px, the way the Cobalt screens draw it; on a phone-width stage the nav is a
@@ -2311,7 +2319,7 @@ export function GuidedProcessPageDemo({ shell = true, stage = "desktop", side = 
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
       >
         {page}
@@ -2440,6 +2448,7 @@ const FLOW_LOADING_LABELS: Record<AccountFlowView, string> = {
 };
 const flowUsDate = (iso: string) => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}` : "—");
 export function AccountFlowDemo({ stage = "desktop", start = "list", loading = false }: { stage?: string; start?: AccountFlowView; loading?: boolean }) {
+  const bootNavFill = useBootNavFill();
   const [view, setView] = useState<AccountFlowView>(start);
   const [from, setFrom] = useState(start);
   const [dark, setDark] = useState(false);
@@ -2849,7 +2858,7 @@ export function AccountFlowDemo({ stage = "desktop", start = "list", loading = f
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current="accounts-account" onNavigate={(id) => { if (id === "accounts-account") toList(); }} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current="accounts-account" onNavigate={(id) => { if (id === "accounts-account") toList(); }} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         // Only the list's header sits in the frame; the record and the forms carry their own.
         pageHeader={view === "list" ? listHeader : undefined}
@@ -2915,6 +2924,7 @@ const LIST_DETAIL_TEMPLATE: ListViewItem[] = LIST_DETAIL_INVOICES.map((inv) => (
 const LIST_DETAIL_WITH_MENU: ListViewItem[] = LIST_DETAIL_INVOICES.map((inv) => ({ ...inv, menu: INVOICE_ALL_MENU }));
 
 export function ListDetailDemo({ shell = true, stage = "desktop", picked = true, variant = "plain", layout = "side", loading = false, loadingShape }: { shell?: boolean; stage?: string; picked?: boolean; variant?: ListDetailVariant; layout?: ListDetailLayout; loading?: boolean; loadingShape?: ListDetailLoadingShape }) {
+  const bootNavFill = useBootNavFill();
   const nested = variant === "nested" || variant === "tree";
   // Tree starts with the first account open, so its invoices show under it.
   const [expanded, setExpanded] = useState<string[]>([LIST_DETAIL_ACCOUNTS[0].id]);
@@ -3003,7 +3013,7 @@ export function ListDetailDemo({ shell = true, stage = "desktop", picked = true,
             onUserSettings={() => {}} onLogout={() => {}}
           />
         }
-        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} />}
+        nav={<AppNav items={APP_NAV} endItems={APP_NAV_END} current={section} onNavigate={setSection} expanded={navOpen} loadingFill={bootNavFill} />}
         navOpen={navOpen} onNavClose={() => setNavOpen(false)}
         loading={loading} loadingLabel="Loading invoices"
         pageHeader={<PageHeader title="Invoices" icon="receipt_long" breadcrumbs={[{ label: "Home", href: "#" }, { label: "Billing", href: "#" }]} />}
