@@ -9,11 +9,14 @@
 .placeholder { color: var(--text-neutral-subtle); }
 .clear { flex: none; display: flex; }
 
-/* The lookup button: square, as tall as the field, a faint divider before it. */
+/* The lookup button: square, as tall as the field, a faint divider before it. It steps over the field's end
+   padding so its hover fills right to the border, and its corners sit just inside the field's rounded border. */
 .lookup {
-  flex: none; display: grid; place-items: center; align-self: stretch; aspect-ratio: 1; margin: 0; padding: 0;
+  flex: none; display: grid; place-items: center; align-self: stretch; aspect-ratio: 1;
+  margin: 0; margin-inline-end: calc(var(--space-xsmall) * -1); padding: 0;
   border: 0; border-inline-start: var(--border-width-thin) solid var(--border-neutral-subtle);
-  border-start-end-radius: var(--radius-medium); border-end-end-radius: var(--radius-medium);
+  border-start-end-radius: calc(var(--radius-medium) - var(--border-width-thin));
+  border-end-end-radius: calc(var(--radius-medium) - var(--border-width-thin));
   background: none; color: var(--icon-neutral); cursor: pointer;
 }
 .lookup:hover { background: var(--bg-neutral-faint); color: var(--icon-neutral-strong); }
