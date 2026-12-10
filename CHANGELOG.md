@@ -4,6 +4,19 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.7 — 2026-12-10
+
+### Added
+
+- RecordPage takes `reloading` and `tabLoading`, the loading rule for a record's tabs. When a tab already opened reloads, or the whole record refreshes, its content stays on screen dimmed to the disabled opacity (48%), then fades back when the data lands. Only the summary and details dim: name, trail, tabs, notice and bar stay at full strength, with no scrim and no spinner. Reduced motion skips the fade. A tab opened for the first time draws only its content as the boot skeleton. The Variants tab has a new "Reloading" example.
+- AppNav takes `loadingFill`: `brand` (default) or `neutral`. With `neutral`, the booting rail is a grey band, not brand blue. It is proposed for white-label orgs, because the skeleton paints before the customer's branding loads. Design has not decided yet, so brand stays the default. Every page pattern's Preview panel has a "Nav while booting" control to compare the two.
+
+### Changed
+
+- A booting record is read only and has no Scoreboard. The skeleton draws only what the record passes, so a record with no summary boots without a Scoreboard. The RecordPage example "Booting" is now "Booting, read only". The edit form boots from FormPage, as before.
+- On every page pattern, the loading controls in the Preview panel now sit last, in one States group under Boot. ListPage and Dashboard used to show theirs at the top.
+- In a Lookup field, hovering the lookup button now fills it right to the field's border. Before, a gap was left on its right.
+
 ## v0.12.6 — 2026-12-07
 
 ### Added
