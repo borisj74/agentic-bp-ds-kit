@@ -4,7 +4,7 @@ import { Callout } from "@/ui/Callout/Callout";
 import { AnchorNav, type AnchorNavProps } from "@/ui/AnchorNav/AnchorNav";
 import { APP_NAV, APP_NAV_END } from "@/patterns/AppShell/appNav";
 import type { ListDetailLayout } from "@/patterns/ListDetail/ListDetail";
-import { AppShellDemo, DashboardDemo, FormPageDemo, AccountFlowDemo, GuidedProcessDemo, GuidedProcessPageDemo, SettingsPageDemo, ListDetailDemo, type ListDetailVariant, ListPageDemo, RecordPageDemo, AlertDialogDemo, AnchorNavDemo, ChatComposerDemo, ChatHeaderDemo, ChatListDemo, ChatMessageDemo, ChatWindowDemo, FormulaEditorDemo, CHAT_GROUPS, PLAYBOOK_ITEMS, LegendDemo, AppHeaderDemo, ButtonFilterDemo, CellTreeDemo, CellTypesDemo, SkeletonDemo, StepperDemo, type SkeletonDemoLayout, ToolbarDemo, DensityDemo, DrawerDemo, DropdownMenuDemo, FormDemo, ModalDemo, ToastDemo, calculate, type DrawerDemoContent, type FormDemoContent, type ModalDemoContent } from "./demos";
+import { AppShellDemo, DashboardDemo, FormPageDemo, AccountFlowDemo, GuidedProcessDemo, GuidedProcessPageDemo, SettingsPageDemo, ListDetailDemo, type ListDetailVariant, ListPageDemo, RecordPageDemo, AlertDialogDemo, AnchorNavDemo, ChatComposerDemo, ChatHeaderDemo, ChatListDemo, ChatMessageDemo, ChatWindowDemo, FormulaEditorDemo, CHAT_GROUPS, PLAYBOOK_ITEMS, LegendDemo, AppHeaderDemo, ButtonFilterDemo, CellTreeDemo, CellTypesDemo, SkeletonDemo, StepperDemo, type SkeletonDemoLayout, ToolbarDemo, DensityDemo, DrawerDemo, DropdownMenuDemo, FormDemo, ModalDemo, ToastDemo, calculate, type DrawerDemoContent, type FormDemoContent, type FormPagePreviewStart, type ModalDemoContent } from "./demos";
 import { Density, type DensityValue } from "@/ui/Density/Density";
 import { AppHeader, type AppHeaderProps } from "@/ui/AppHeader/AppHeader";
 import { Avatar } from "@/ui/Avatar/Avatar";
@@ -1770,11 +1770,18 @@ export const registry: Record<string, Entry> = {
   FormPage: {
     // The pattern in the frame, driven the way a screen would drive it: the values, the folds and what has
     // been saved live in the screen.
-    render: ({ shell, notice, stage, labels, columns, boot, loading, loadingShape, preview, ...p }) => (
+    render: ({ shell, notice, stage, labels, columns, boot, loading, loadingShape, preview, previewStart, previewOpen, ...p }) => {
+      // The Preview tab says how the screen starts it (Preview starts); a contract example says previewOpen, and a
+      // closed one is the contract's blank create form, opened on the first field filled in.
+      const start = previewStart ?? (previewOpen === true ? "open" : "first input");
+      return (
       <BootPlayer speed={(boot as BootSpeed) ?? "off"}>
         {(booting) => (
           <FormPageDemo
+            // Each Preview starts is a fresh visit to the screen: its values and whether the preview is open start over.
+            key={String(start)}
             {...(p as Record<string, unknown>)}
+            previewStart={start as FormPagePreviewStart}
             // The toggle, or the contract example's "{preview}", turns on the rate ramp method with its preview.
             withPreview={Boolean(preview)}
             loading={booting || loading === true}
@@ -1786,7 +1793,8 @@ export const registry: Record<string, Entry> = {
           />
         )}
       </BootPlayer>
-    ),
+      );
+    },
     preview: {},
     // previewOpen only means something with a preview on.
     // The screen holds whether the preview is open, so the panel asks how the screen starts it (Preview starts)
@@ -1807,9 +1815,9 @@ export const registry: Record<string, Entry> = {
       labels: { values: ["start", "top"], default: "start" },
       stage: { values: ["desktop", "laptop", "tablet", "phone", "1920", "2560", "3008"], default: "desktop" },
       boot: { values: ["off", "fast", "typical", "slow"], default: "off" }, bootNav: { values: ["brand", "neutral"], default: "brand" },
-      previewStart: { values: ["open", "first input", "closed", "remembered"], default: "open" },
+      previewStart: { values: ["first input", "open", "closed", "remembered"], default: "first input" },
     },
-    hint: "Boot plays the form's load over time and reads out the skeleton's timing rule as it runs. Fill in the new account: the name is the only field that has to be filled in, and Create in the bar saves every group at once. Fold a group away, open one of the three that start closed, and scroll: the name and the notice stay at the top while the fields pass under them. Labels switches the whole form between a label column at the start of each field and a label over it. Columns lays the fields out in one, two or three; below 1280px of viewport they are always one, and above it each column stops at 554px, so on a big screen the space past the last one stays empty, and the contacts table under the form keeps the full width. Three gives way to two when the page is too narrow for them. Stage 1920, 2560 and 3008 draws the frame at that screen's real width, scaled down to fit. Stage narrows the box the frame lives in, so watch the two columns become one on a phone. Skeleton shape says what a loading form draws: content follows this form's own groups, headers and fields, so each bar stands where its field will stand; rows is the fallback grid for a page that has nothing to follow yet. Turn Loading on, or play Boot, and switch Labels and Columns while it loads: the bars move with them. Preview beside the fields swaps in a rate ramp method: type an increase, a starting price or a number of periods and the Summary on the right (the increase, the dates and an example price at a glance, and the price in each period) follows at once, and stays in view while the fields scroll. On its own the page puts the fields in one column beside a preview; this panel's Columns starts at two, so pick 1 to see that default, and watch two give way to one when the page is too narrow for both. Narrow the Stage to a tablet or a phone and the preview moves under the fields. Hide summary, at the panel's top end, slides it out to the right and the fields take the room back; Show summary on the slim rail (or, on a narrow page, under the fields) brings it back; the demo names its preview Summary with previewLabel, so the Buttons and their Tooltips say summary. Preview starts is how the screen holds it: open or closed to start with; first input, where a first visit gives the fields the whole width and the preview slides in the first time a field is filled in, then stays where the person puts it; and remembered, where the last choice is kept for the next visit, so closing it turns it off until it is brought back from the rail.",
+    hint: "Boot plays the form's load over time and reads out the skeleton's timing rule as it runs. Fill in the new account: the name is the only field that has to be filled in, and Create in the bar saves every group at once. Fold a group away, open one of the three that start closed, and scroll: the name and the notice stay at the top while the fields pass under them. Labels switches the whole form between a label column at the start of each field and a label over it. Columns lays the fields out in one, two or three; below 1280px of viewport they are always one, and above it each column stops at 554px, so on a big screen the space past the last one stays empty, and the contacts table under the form keeps the full width. Three gives way to two when the page is too narrow for them. Stage 1920, 2560 and 3008 draws the frame at that screen's real width, scaled down to fit. Stage narrows the box the frame lives in, so watch the two columns become one on a phone. Skeleton shape says what a loading form draws: content follows this form's own groups, headers and fields, so each bar stands where its field will stand; rows is the fallback grid for a page that has nothing to follow yet. Turn Loading on, or play Boot, and switch Labels and Columns while it loads: the bars move with them. Preview beside the fields swaps in a rate ramp method: type an increase, a starting price or a number of periods and the Summary on the right (the increase, the dates and an example price at a glance, and the price in each period) follows at once, and stays in view while the fields scroll. On its own the page puts the fields in one column beside a preview; this panel's Columns starts at two, so pick 1 to see that default, and watch two give way to one when the page is too narrow for both. Narrow the Stage to a tablet or a phone and the preview moves under the fields. Hide summary, at the panel's top end, slides it out to the right and the fields take the room back; Show summary on the slim rail (or, on a narrow page, under the fields) brings it back; the demo names its preview Summary with previewLabel, so the Buttons and their Tooltips say summary. Preview starts is how the screen holds it, after the contract's rule (is there anything to show yet?): first input is a blank create form, so the fields start empty with the whole width and the summary slides in the first time one is filled in, then stays where the person puts it; open is a create form whose fields start filled, or an edit page, so the summary is there from the start; closed starts it away; and remembered keeps the person's last choice for the next visit, so closing it turns it off until it is brought back from the rail.",
     block: true,
     wide: true,
     page: <FormPageDemo shell />,

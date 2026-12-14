@@ -11,7 +11,7 @@
     "examples": 433,
     "exampleItems": 727,
     "props": 1182,
-    "usageRules": 890,
+    "usageRules": 893,
     "piecesWithoutColourLiterals": 92,
     "piecesWithOwnStates": 73
   },
@@ -2012,7 +2012,7 @@
         "Table"
       ],
       "playground": "https://agentic-bp-ds-kit.vercel.app/patterns/formpage",
-      "usageRules": 21,
+      "usageRules": 24,
       "colourLiterals": 0,
       "importPath": "@/patterns/FormPage/FormPage",
       "contract": "https://github.com/borisj74/agentic-bp-ds-kit/blob/main/contracts/formpage.json",

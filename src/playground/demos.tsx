@@ -2036,32 +2036,37 @@ const rampMoney = (n: number) => `$${n.toLocaleString("en-US", { minimumFraction
 const rampDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 // onEdit hears every change to a field, so the screen can open the preview the first time someone fills one in.
-function useRampMethod(onEdit?: () => void) {
+// blank starts the typed fields empty, the way a create form with nothing filled in yet arrives; otherwise they start
+// with sensible values, so the preview already has something to show.
+function useRampMethod(onEdit?: () => void, blank = false) {
   const [kind, setKindNow] = useState("percent");
-  const [step, setStepNow] = useState("3");
+  const [step, setStepNow] = useState(blank ? "" : "3");
   const [every, setEveryNow] = useState("12");
-  const [price, setPriceNow] = useState("100");
-  const [start, setStartNow] = useState("2027-01-01");
-  const [periods, setPeriodsNow] = useState("5");
+  const [price, setPriceNow] = useState(blank ? "" : "100");
+  const [start, setStartNow] = useState(blank ? "" : "2027-01-01");
+  const [periods, setPeriodsNow] = useState(blank ? "" : "5");
   const edited = <T,>(set: (v: T) => void) => (v: T) => { set(v); onEdit?.(); };
   const setKind = edited(setKindNow), setStep = edited(setStepNow), setEvery = edited(setEveryNow);
   const setPrice = edited(setPriceNow), setStart = edited(setStartNow), setPeriods = edited(setPeriodsNow);
 
+  // Each line of the summary shows once what it needs has been filled in, and the empty mark until then.
+  const hasStep = step.trim() !== "", hasPrice = price.trim() !== "", hasStart = /^\d{4}-\d{2}-\d{2}$/.test(start);
   const n = Math.min(10, Math.max(1, Math.round(Number(periods) || 1)));
   const by = Number(step) || 0;
   const base = Number(price) || 0;
   const months = Number(every);
-  const first = new Date(`${/^\d{4}-\d{2}-\d{2}$/.test(start) ? start : "2027-01-01"}T00:00:00Z`);
-  const rows: TableRow[] = Array.from({ length: n }, (_, i) => {
+  const first = new Date(`${hasStart ? start : "2027-01-01"}T00:00:00Z`);
+  const rows: TableRow[] = !hasPrice ? [] : Array.from({ length: n }, (_, i) => {
     const from = new Date(first);
     from.setUTCMonth(from.getUTCMonth() + i * months);
     const at = kind === "percent" ? base * (1 + by / 100) ** i : base + by * i;
-    return { id: String(i), period: String(i + 1), from: rampDate(from), price: rampMoney(at) };
+    return { id: String(i), period: String(i + 1), from: hasStart ? rampDate(from) : `Year ${Math.floor((i * months) / 12) + 1}`, price: rampMoney(at) };
   });
   const last = new Date(first);
   last.setUTCMonth(last.getUTCMonth() + n * months);
   last.setUTCDate(last.getUTCDate() - 1);
-  const increase = kind === "percent" ? `${by}% ${RAMP_EVERY.find((e) => e.value === every)?.label.toLowerCase()}` : `${rampMoney(by)} ${RAMP_EVERY.find((e) => e.value === every)?.label.toLowerCase()}`;
+  const often = RAMP_EVERY.find((e) => e.value === every)?.label.toLowerCase();
+  const increase = !hasStep ? undefined : !by ? "No increase" : kind === "percent" ? `${by}% ${often}` : `${rampMoney(by)} ${often}`;
 
   const sections = [
     {
@@ -2070,9 +2075,9 @@ function useRampMethod(onEdit?: () => void) {
       collapsible: true,
       content: (
         <>
-          <Input label="Method name" name="name" placeholder="Enter a value" defaultValue="Annual uplift" required />
+          <Input label="Method name" name="name" placeholder="Enter a value" defaultValue={blank ? undefined : "Annual uplift"} required />
           <Select label="Increase by" name="kind" options={RAMP_KINDS} value={kind} onChange={(v) => setKind(String(v))} />
-          <Input label={kind === "percent" ? "Increase (%)" : "Increase ($)"} name="step" type="number" value={step} onChange={setStep} />
+          <Input label={kind === "percent" ? "Increase (%)" : "Increase ($)"} name="step" type="number" placeholder="Enter a value" value={step} onChange={setStep} />
           <Select label="How often" name="every" options={RAMP_EVERY} value={every} onChange={(v) => setEvery(String(v))} />
         </>
       ),
@@ -2083,9 +2088,9 @@ function useRampMethod(onEdit?: () => void) {
       collapsible: true,
       content: (
         <>
-          <Input label="Starting price" name="price" type="number" prefix="$" value={price} onChange={setPrice} />
+          <Input label="Starting price" name="price" type="number" prefix="$" placeholder="Enter a value" value={price} onChange={setPrice} />
           <DatePicker label="Start date" name="start" value={start} onChange={(v) => typeof v === "string" && setStart(v)} />
-          <Input label="Periods" name="periods" type="number" value={periods} onChange={setPeriods} hint="Up to 10." />
+          <Input label="Periods" name="periods" type="number" placeholder="5" value={periods} onChange={setPeriods} hint="Up to 10." />
         </>
       ),
     },
@@ -2094,12 +2099,12 @@ function useRampMethod(onEdit?: () => void) {
   const preview = (
     <>
       <Section title="At a glance">
-        <FormDisplay label="Increase" value={by ? increase : "No increase"} />
-        <FormDisplay label="Dates" value={`${rampDate(first)} – ${rampDate(last)}`} />
-        <FormDisplay label="Example price" value={`${rows[0].price} → ${rows[rows.length - 1].price}`} />
+        <FormDisplay label="Increase" value={increase} />
+        <FormDisplay label="Dates" value={hasStart ? `${rampDate(first)} – ${rampDate(last)}` : undefined} />
+        <FormDisplay label="Example price" value={rows.length ? `${rows[0].price} → ${rows[rows.length - 1].price}` : undefined} />
       </Section>
       <Section title="Price by period">
-        <Table columns={RAMP_COLUMNS} rows={rows} size="sm" caption="The example price in each period" />
+        <Table columns={RAMP_COLUMNS} rows={rows} size="sm" caption="The example price in each period" emptyLabel="Fill in a starting price to see the price in each period." />
       </Section>
     </>
   );
@@ -2108,7 +2113,7 @@ function useRampMethod(onEdit?: () => void) {
 
 export type FormPagePreviewStart = "open" | "first input" | "closed" | "remembered";
 
-export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns, withPreview = false, previewStart = "open", ...p }:
+export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns, withPreview = false, previewStart = "first input", ...p }:
   Omit<FormPageProps, "children" | "preview" | "previewOpen" | "onPreviewOpenChange"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns; withPreview?: boolean; previewStart?: FormPagePreviewStart }) {
   // The screen owns whether the preview is open, the way a real screen would; the pattern only draws it. Preview
   // starts picks one of the screen's ways to hold it:
@@ -2120,10 +2125,10 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
   //   it back.
   const [open, setOpen] = useState(previewStart === "open");
   const [chose, setChose] = useState(false);
-  const [startFrom, setStartFrom] = useState(previewStart);
-  if (startFrom !== previewStart) { setStartFrom(previewStart); setOpen(previewStart === "open"); setChose(false); }
   const remembered = useSyncExternalStore(subscribePreviewChoice, getPreviewChoice, () => true);
-  const ramp = useRampMethod(() => { if (previewStart === "first input" && !chose && !open) setOpen(true); });
+  // The rule the contract writes: is there anything to show yet? A blank create form has nothing, so first input
+  // starts it closed with the fields empty; the other starts arrive with sensible values filled in.
+  const ramp = useRampMethod(() => { if (previewStart === "first input" && !chose && !open) setOpen(true); }, previewStart === "first input");
   const shown = previewStart === "remembered" ? remembered : open;
   const turn = (next: boolean) => {
     setChose(true);
