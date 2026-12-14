@@ -2093,7 +2093,7 @@ function useRampMethod(onEdit?: () => void) {
 
   const preview = (
     <>
-      <Section title="Summary">
+      <Section title="At a glance">
         <FormDisplay label="Increase" value={by ? increase : "No increase"} />
         <FormDisplay label="Dates" value={`${rampDate(first)} – ${rampDate(last)}`} />
         <FormDisplay label="Example price" value={`${rows[0].price} → ${rows[rows.length - 1].price}`} />
@@ -2227,6 +2227,9 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
       {...p} label={withPreview ? "Create rate ramp method" : "Create account"} onStickyChange={setCompact}
       columns={columns ?? (withPreview ? undefined : 2)}
       preview={withPreview ? ramp.preview : undefined}
+      // Named for what it is to the people filling it in. Its own first Section takes another title, since two
+      // regions on one page must not share a name.
+      previewLabel={withPreview ? "Summary" : undefined}
       previewOpen={shown} onPreviewOpenChange={withPreview ? turn : undefined}
       header={
         <PageHeader
@@ -2245,7 +2248,7 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
         notice && said ? (
           <Callout intent="info" closeButton onDismiss={() => setSaid(false)} actionLabel="Main action" onAction={() => {}}>
             {withPreview
-              ? "The preview beside the fields shows what this method does to a price as you fill it in."
+              ? "The summary beside the fields shows what this method does to a price as you fill it in."
               : "Use this form to manage general account information as well as the default billing information for the account."}
           </Callout>
         ) : undefined
