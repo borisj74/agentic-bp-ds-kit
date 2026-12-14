@@ -72,7 +72,13 @@
 /* Narrow, one column: the fields, then the preview under them, in the order both are read. */
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--layout-gutter-lg); align-items: start; }
 .main { min-width: 0; }
-.preview { position: relative; min-width: 0; }
+/* The preview's box reaches out one focus ring past its column on every side and pays it back as padding, so the
+   content stands where it would anyway but a Button at its edge — Hide at the top end — keeps its whole ring
+   instead of losing it to the box's own scrolling. The ring is the kit Button's: its offset and its width. */
+.preview {
+  --preview-ring: calc(var(--focus-offset) + var(--border-width-medium));
+  position: relative; min-width: 0; padding: var(--preview-ring); margin: calc(-1 * var(--preview-ring));
+}
 .preview:focus-visible { outline: var(--border-width-medium) solid var(--outline-brand); outline-offset: var(--focus-offset); border-radius: var(--radius-small); }
 /* Its Sections stack the way the page's own do. */
 .previewBody { display: flex; flex-direction: column; gap: var(--layout-gutter-lg); min-width: 0; }
@@ -82,7 +88,7 @@
    height, so the Button stands on that row like a header action and the preview's first heading stays level with
    the fields' first one. Of the two Show Buttons only the one that fits the width is drawn: the labelled one under
    the fields on a narrow page, the icon on the rail on a wide one, in the same top-end spot Hide had. */
-.panelBar { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 1; display: flex; }
+.panelBar { position: absolute; inset-block-start: var(--preview-ring); inset-inline-end: var(--preview-ring); z-index: 1; display: flex; }
 .showRail { display: none; }
 .showRow { display: contents; }
 /* Narrow and closed: the Show Button stands where the preview stood, at the start under the fields. */
@@ -105,7 +111,7 @@
      inset comes off, as the notice's does). Taller than what is left of the scroll box, it scrolls on its own. */
   .preview {
     position: sticky;
-    top: calc(var(--page-header-height-sticky) - var(--layout-margin-md) + var(--form-page-notice, 0px) + var(--layout-gutter-md));
+    top: calc(var(--page-header-height-sticky) - var(--layout-margin-md) + var(--form-page-notice, 0px) + var(--layout-gutter-md) - var(--preview-ring));
     max-height: calc(var(--form-page-view, 100dvh) - var(--page-header-height-sticky) - var(--form-page-notice, 0px) - var(--layout-gutter-md) - var(--layout-margin-md));
     overflow: auto; overscroll-behavior: contain;
   }

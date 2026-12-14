@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/ui/Button/Button";
+import { Tooltip } from "@/ui/Tooltip/Tooltip";
 import { FormLayoutContext, type FieldColumns } from "@/ui/Form/FormContext";
 import { Skeleton } from "@/ui/Skeleton/Skeleton";
 import { useBootSkeleton, useFieldSkeleton } from "@/ui/LoadingLine/boot";
@@ -127,22 +128,28 @@ export function FormPage({
                   {toggleable && (
                     <div className={styles.panelBar}>
                       {open ? (
-                        <Button
-                          size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_close"
-                          aria-expanded aria-controls={contentId} onClick={() => turn(false)}
-                        >Hide {previewLabel.toLowerCase()}</Button>
+                        // An icon alone does not say what it is for, so a kit Tooltip says it, on the side away
+                        // from the edge.
+                        <Tooltip content={`Hide the ${previewLabel.toLowerCase()} and give the fields the full width`} position="left">
+                          <Button
+                            size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_close"
+                            aria-expanded aria-controls={contentId} onClick={() => turn(false)}
+                          >Hide {previewLabel.toLowerCase()}</Button>
+                        </Tooltip>
                       ) : (
                         <>
                           <span className={styles.showRail}>
-                            <Button
-                              size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_open"
-                              aria-expanded={false} aria-controls={contentId} onClick={() => turn(true)} data-preview-show=""
-                            >Show {previewLabel.toLowerCase()}</Button>
+                            <Tooltip content={`Show the ${previewLabel.toLowerCase()}: what these fields make, as you fill them in`} position="left">
+                              <Button
+                                size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_open"
+                                aria-expanded={false} aria-controls={contentId} onClick={() => turn(true)}
+                              >Show {previewLabel.toLowerCase()}</Button>
+                            </Tooltip>
                           </span>
                           <span className={styles.showRow}>
                             <Button
                               size="sm" emphasis="subtle" intent="neutral" iconStart="right_panel_open"
-                              aria-expanded={false} aria-controls={contentId} onClick={() => turn(true)} data-preview-show=""
+                              aria-expanded={false} aria-controls={contentId} onClick={() => turn(true)}
                             >Show {previewLabel.toLowerCase()}</Button>
                           </span>
                         </>

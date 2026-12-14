@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { DATA_MS, type BootSpeed } from "./BootPlayer";
 import { useBootNavFill } from "./bootNavFill";
 import { Callout } from "@/ui/Callout/Callout";
@@ -1999,6 +1999,24 @@ const FORM_CONTACTS = [
   { id: "c3", name: "Mei Tanaka", role: "Accounts payable", email: "ap@apexdigital.com", phone: "(206) 555-0110" },
 ];
 
+// Where the playground remembers that someone put the preview away, the way a screen would keep it in the person's
+// settings: closed stays closed on the next visit, which is how a person turns the preview off for good, while the
+// rail keeps the way back in reach. localStorage is the source of truth; the event keeps this tab in step.
+const PREVIEW_KEY = "playground:formpage-preview";
+const PREVIEW_CHANGE = "playground:formpage-preview-change";
+function subscribePreviewChoice(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(PREVIEW_CHANGE, cb);
+  return () => { window.removeEventListener("storage", cb); window.removeEventListener(PREVIEW_CHANGE, cb); };
+}
+function getPreviewChoice() {
+  try { return localStorage.getItem(PREVIEW_KEY) !== "closed"; } catch { return true; }
+}
+function setPreviewChoice(open: boolean) {
+  try { localStorage.setItem(PREVIEW_KEY, open ? "open" : "closed"); } catch {}
+  window.dispatchEvent(new Event(PREVIEW_CHANGE));
+}
+
 // A rate ramp method, for the FormPage preview: the price goes up by a step every period, and the preview beside the
 // fields shows what the method makes — the increase, the dates and an example price year by year — as they are
 // typed. The screen works it out from the values it holds; the pattern only places it.
@@ -2017,13 +2035,17 @@ const RAMP_COLUMNS: TableColumn[] = [
 const rampMoney = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const rampDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-function useRampMethod() {
-  const [kind, setKind] = useState("percent");
-  const [step, setStep] = useState("3");
-  const [every, setEvery] = useState("12");
-  const [price, setPrice] = useState("100");
-  const [start, setStart] = useState("2027-01-01");
-  const [periods, setPeriods] = useState("5");
+// onEdit hears every change to a field, so the screen can open the preview the first time someone fills one in.
+function useRampMethod(onEdit?: () => void) {
+  const [kind, setKindNow] = useState("percent");
+  const [step, setStepNow] = useState("3");
+  const [every, setEveryNow] = useState("12");
+  const [price, setPriceNow] = useState("100");
+  const [start, setStartNow] = useState("2027-01-01");
+  const [periods, setPeriodsNow] = useState("5");
+  const edited = <T,>(set: (v: T) => void) => (v: T) => { set(v); onEdit?.(); };
+  const setKind = edited(setKindNow), setStep = edited(setStepNow), setEvery = edited(setEveryNow);
+  const setPrice = edited(setPriceNow), setStart = edited(setStartNow), setPeriods = edited(setPeriodsNow);
 
   const n = Math.min(10, Math.max(1, Math.round(Number(periods) || 1)));
   const by = Number(step) || 0;
@@ -2084,14 +2106,29 @@ function useRampMethod() {
   return { sections, preview };
 }
 
-export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns, withPreview = false, previewOpen = true, ...p }:
-  Omit<FormPageProps, "children" | "preview" | "onPreviewOpenChange"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns; withPreview?: boolean }) {
-  const ramp = useRampMethod();
-  // The screen owns whether the preview is open, the way a real screen would. The control panel's previewOpen
-  // sets where it starts; Hide and Show on the page change it from there.
-  const [open, setOpen] = useState(previewOpen);
-  const [openFrom, setOpenFrom] = useState(previewOpen);
-  if (openFrom !== previewOpen) { setOpenFrom(previewOpen); setOpen(previewOpen); }
+export type FormPagePreviewStart = "open" | "first input" | "closed" | "remembered";
+
+export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns, withPreview = false, previewStart = "open", ...p }:
+  Omit<FormPageProps, "children" | "preview" | "previewOpen" | "onPreviewOpenChange"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns; withPreview?: boolean; previewStart?: FormPagePreviewStart }) {
+  // The screen owns whether the preview is open, the way a real screen would; the pattern only draws it. Preview
+  // starts picks one of the screen's ways to hold it:
+  // - open, closed: where it starts, and Hide and Show change it from there.
+  // - first input: a first visit starts with the whole width for the fields, and the preview slides in the first
+  //   time someone fills a field in, once there is something to show. After a press it is theirs: typing never
+  //   opens it again.
+  // - remembered: the person's last choice, kept for the next visit, so closing it turns it off until they bring
+  //   it back.
+  const [open, setOpen] = useState(previewStart === "open");
+  const [chose, setChose] = useState(false);
+  const [startFrom, setStartFrom] = useState(previewStart);
+  if (startFrom !== previewStart) { setStartFrom(previewStart); setOpen(previewStart === "open"); setChose(false); }
+  const remembered = useSyncExternalStore(subscribePreviewChoice, getPreviewChoice, () => true);
+  const ramp = useRampMethod(() => { if (previewStart === "first input" && !chose && !open) setOpen(true); });
+  const shown = previewStart === "remembered" ? remembered : open;
+  const turn = (next: boolean) => {
+    setChose(true);
+    if (previewStart === "remembered") setPreviewChoice(next); else setOpen(next);
+  };
   const bootNavFill = useBootNavFill();
   const [dark, setDark] = useState(false);
   const [density, setDensity] = useState<AppHeaderDensity>("default");
@@ -2190,7 +2227,7 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
       {...p} label={withPreview ? "Create rate ramp method" : "Create account"} onStickyChange={setCompact}
       columns={columns ?? (withPreview ? undefined : 2)}
       preview={withPreview ? ramp.preview : undefined}
-      previewOpen={open} onPreviewOpenChange={withPreview ? setOpen : undefined}
+      previewOpen={shown} onPreviewOpenChange={withPreview ? turn : undefined}
       header={
         <PageHeader
           breadcrumbs={[{ label: "Home", href: "#" }, withPreview ? { label: "Products", href: "#" } : { label: "Accounts", href: "#" }]}

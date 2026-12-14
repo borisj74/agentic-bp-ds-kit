@@ -217,4 +217,32 @@ describe("FormPage preview hide and show", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*transition: none/);
     expect(css).toMatch(/\.split\.closed \{ grid-template-columns: minmax\(0, 1fr\) var\(--control-small\); \}/);
   });
+
+  it("says what the icon Buttons are for in a kit Tooltip", () => {
+    render(<Toggling />);
+    const hide = screen.getByRole("button", { name: "Hide preview" });
+    const tip = document.getElementById(hide.getAttribute("aria-describedby")!.split(" ")[0])!;
+    expect(tip.textContent).toBe("Hide the preview and give the fields the full width");
+    fireEvent.click(hide);
+    const show = screen.getAllByRole("button", { name: "Show preview", hidden: true }).find((b) => b.hasAttribute("aria-describedby"))!;
+    expect(document.getElementById(show.getAttribute("aria-describedby")!.split(" ")[0])!.textContent)
+      .toBe("Show the preview: what these fields make, as you fill them in");
+  });
+
+  it("opened by the screen, say on the first field filled in, it moves no focus", () => {
+    const { rerender } = render(
+      <FormPage preview={PREVIEW} previewOpen={false} onPreviewOpenChange={() => {}}><Input label="Name" name="n" /></FormPage>,
+    );
+    const name = screen.getByLabelText("Name", { selector: "input" });
+    name.focus();
+    rerender(<FormPage preview={PREVIEW} previewOpen onPreviewOpenChange={() => {}}><Input label="Name" name="n" /></FormPage>);
+    expect(document.activeElement).toBe(name);
+    expect(screen.getByRole("button", { name: "Hide preview" })).toBeTruthy();
+  });
+
+  it("leaves room for a Button's whole focus ring at the preview's edge", () => {
+    const css = readFileSync("src/patterns/FormPage/FormPage.module.css", "utf8");
+    expect(css).toContain("--preview-ring: calc(var(--focus-offset) + var(--border-width-medium));");
+    expect(css).toContain("padding: var(--preview-ring); margin: calc(-1 * var(--preview-ring));");
+  });
 });
