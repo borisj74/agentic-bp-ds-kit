@@ -72,17 +72,34 @@
 /* Narrow, one column: the fields, then the preview under them, in the order both are read. */
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--layout-gutter-lg); align-items: start; }
 .main { min-width: 0; }
-.preview { min-width: 0; }
+.preview { position: relative; min-width: 0; }
 .preview:focus-visible { outline: var(--border-width-medium) solid var(--outline-brand); outline-offset: var(--focus-offset); border-radius: var(--radius-small); }
 /* Its Sections stack the way the page's own do. */
 .previewBody { display: flex; flex-direction: column; gap: var(--layout-gutter-lg); min-width: 0; }
+
+/* Hide and Show, when the screen holds whether the preview is open. Hide is out of the flow, at the panel's top
+   end, so it takes no row of its own: the first Section's title row is --control-small tall, the Button's own
+   height, so the Button stands on that row like a header action and the preview's first heading stays level with
+   the fields' first one. Of the two Show Buttons only the one that fits the width is drawn: the labelled one under
+   the fields on a narrow page, the icon on the rail on a wide one, in the same top-end spot Hide had. */
+.panelBar { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 1; display: flex; }
+.showRail { display: none; }
+.showRow { display: contents; }
+/* Narrow and closed: the Show Button stands where the preview stood, at the start under the fields. */
+.closed .panelBar { position: static; }
+.closed .previewBody { display: none; }
 
 /* With room for both — one field column with start labels (--layout-column-max, 554), the gutter (24) and the
    preview's narrowest (--layout-rail, 352): 930px of page — the preview stands at the end. Literal px because
    CSS vars cannot appear in container queries; the sum is spelled out above. The fields take what is left; the
    preview takes a third of the page, never narrower than the rail and never wider than one field column. */
 @container (min-width: 930px) {
-  .split { grid-template-columns: minmax(0, 1fr) clamp(var(--layout-rail), 33%, var(--layout-column-max)); }
+  .split {
+    grid-template-columns: minmax(0, 1fr) clamp(var(--layout-rail), 33%, var(--layout-column-max));
+    /* Hiding and showing slide the panel in from the right: the column opens and closes, the fields give way
+       and take the room back, at the pace of the kit's own side panels (the Drawer's page motion). */
+    transition: grid-template-columns var(--motion-page-duration) var(--motion-page-easing);
+  }
   /* It stays in view while the fields scroll: under the compact header and, when it stays put too, the notice,
      one smaller gutter below them (sticky offsets count from the page's padding box, so the page's own top
      inset comes off, as the notice's does). Taller than what is left of the scroll box, it scrolls on its own. */
@@ -92,4 +109,26 @@
     max-height: calc(var(--form-page-view, 100dvh) - var(--page-header-height-sticky) - var(--form-page-notice, 0px) - var(--layout-gutter-md) - var(--layout-margin-md));
     overflow: auto; overscroll-behavior: contain;
   }
+  /* The content keeps its open width while the column closes, so the Sections slide out whole rather than
+     squeezing: 33cqi is the same third of the page the column takes, measured on the body. */
+  .previewBody {
+    width: clamp(var(--layout-rail), 33cqi, var(--layout-column-max)); max-width: none;
+    transition: transform var(--motion-page-duration) var(--motion-page-easing), opacity var(--motion-page-duration) var(--motion-page-easing), visibility 0s linear 0s;
+  }
+  .showRail { display: contents; }
+  .showRow { display: none; }
+
+  /* Closed: the column narrows to a rail as wide as the Show Button, and the fields take the rest. */
+  .split.closed { grid-template-columns: minmax(0, 1fr) var(--control-small); }
+  .closed .preview { overflow: hidden; }
+  .closed .panelBar { position: absolute; }
+  .closed .previewBody {
+    display: flex; visibility: hidden; opacity: 0; transform: translateX(var(--layout-gutter-lg));
+    /* Out of sight only once it has slid away. */
+    transition: transform var(--motion-page-duration) var(--motion-page-easing), opacity var(--motion-page-duration) var(--motion-page-easing), visibility 0s linear var(--motion-page-duration);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split, .previewBody, .closed .previewBody { transition: none; }
 }

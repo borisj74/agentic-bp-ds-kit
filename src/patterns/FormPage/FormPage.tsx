@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Button } from "@/ui/Button/Button";
 import { FormLayoutContext, type FieldColumns } from "@/ui/Form/FormContext";
 import { Skeleton } from "@/ui/Skeleton/Skeleton";
 import { useBootSkeleton, useFieldSkeleton } from "@/ui/LoadingLine/boot";
@@ -26,6 +27,8 @@ export interface FormPageProps {
   label?: string;
   preview?: ReactNode;
   previewLabel?: string;
+  previewOpen?: boolean;
+  onPreviewOpenChange?: (open: boolean) => void;
 }
 
 // One record being filled in: the kit PageHeader with what is being made and the save, a kit Callout with
@@ -36,6 +39,7 @@ export interface FormPageProps {
 export function FormPage({
   children, header, notice, sticky = true, stickyNotice = true, onStickyChange, columns, loading = false,
   loadingShape = "content", loadingRows = 12, label, preview, previewLabel = "Preview",
+  previewOpen = true, onPreviewOpenChange,
 }: FormPageProps) {
   // Beside a preview the fields default to one column: the preview takes the room a second column would have,
   // and one column reads top to bottom next to the result it changes. A columns set on the page still wins.
@@ -50,6 +54,11 @@ export function FormPage({
   // kit PageHeader to its own compact bar.
   const mark = useStickMark(onStickyChange);
   const { pageRef, noticeRef, previewRef, roomStyle, previewScrolls } = usePreviewRoom(Boolean(preview), Boolean(notice) && stickyNotice);
+  // The screen owns whether the preview is open; the page only draws Hide and Show when it can say so.
+  const toggleable = Boolean(onPreviewOpenChange);
+  const open = !toggleable || previewOpen;
+  const contentId = useId();
+  const { splitRef, turn } = usePreviewTurn(open, contentId, onPreviewOpenChange);
 
   // Booting (BP COBALT item 1, screen 56), and past what that screen draws: the real children are rendered,
   // and each Section, field and row inside draws itself as bars where it will stand — the page's own
@@ -100,7 +109,7 @@ export function FormPage({
           // query itself: with room the preview stands at the end and stays in view while the fields scroll;
           // without it, it drops under the fields, in the order it is read.
           <div className={styles.body}>
-            <div className={styles.split}>
+            <div ref={splitRef} className={[styles.split, open ? "" : styles.closed].join(" ")}>
               <div className={styles.main}>{fields}</div>
               {/* A named region after the fields, so it is read after them and reachable by landmark. Not a live
                   region: it changes on every keystroke and would talk over the typing. Its Sections lay their rows
@@ -108,10 +117,42 @@ export function FormPage({
                   keyboard can scroll it too. */}
               <section
                 ref={previewRef} className={styles.preview} aria-label={previewLabel}
-                tabIndex={previewScrolls ? 0 : undefined}
+                tabIndex={previewScrolls && open ? 0 : undefined}
               >
                 <FormLayoutContext.Provider value={{ columns: 1, loading: booting }}>
-                  <div className={styles.previewBody} inert={booting || undefined} aria-hidden={booting || undefined}>{preview}</div>
+                  {/* Hide and show, drawn only when the screen holds whether the preview is open. Open, Hide sits at
+                      the panel's top end. Closed, a wide page keeps a slim rail with an icon Button where the panel
+                      was, and a narrow page a labelled Button where the preview stood; the stylesheet shows the one
+                      that fits, so only one is ever in the reading order. */}
+                  {toggleable && (
+                    <div className={styles.panelBar}>
+                      {open ? (
+                        <Button
+                          size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_close"
+                          aria-expanded aria-controls={contentId} onClick={() => turn(false)}
+                        >Hide {previewLabel.toLowerCase()}</Button>
+                      ) : (
+                        <>
+                          <span className={styles.showRail}>
+                            <Button
+                              size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_open"
+                              aria-expanded={false} aria-controls={contentId} onClick={() => turn(true)} data-preview-show=""
+                            >Show {previewLabel.toLowerCase()}</Button>
+                          </span>
+                          <span className={styles.showRow}>
+                            <Button
+                              size="sm" emphasis="subtle" intent="neutral" iconStart="right_panel_open"
+                              aria-expanded={false} aria-controls={contentId} onClick={() => turn(true)} data-preview-show=""
+                            >Show {previewLabel.toLowerCase()}</Button>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <div
+                    id={contentId} className={styles.previewBody}
+                    inert={booting || !open || undefined} aria-hidden={booting || !open || undefined}
+                  >{preview}</div>
                 </FormLayoutContext.Provider>
               </section>
             </div>
@@ -164,4 +205,25 @@ function usePreviewRoom(on: boolean, stuckNotice: boolean) {
     ? ({ "--form-page-notice": `${noticeHeight}px`, ...(view ? { "--form-page-view": `${view}px` } : {}) } as CSSProperties)
     : undefined;
   return { pageRef: page, noticeRef: notice, previewRef: preview, roomStyle: style, previewScrolls: scrolls };
+}
+
+// Plumbing for Hide and Show, not a kit piece. The press goes to the screen, which owns the boolean; once the page
+// has drawn the new state, focus lands on the Button that undoes it, so a keyboard user is not dropped onto the body
+// when the Button they pressed goes away. Only a press moves focus: a screen that opens or closes the preview on its
+// own leaves focus where it is.
+function usePreviewTurn(open: boolean, contentId: string, onChange?: (open: boolean) => void) {
+  const splitEl = useRef<HTMLDivElement | null>(null);
+  const pressed = useRef(false);
+  const splitRef = useCallback((el: HTMLDivElement | null) => { splitEl.current = el; }, []);
+  const turn = useCallback((next: boolean) => { pressed.current = true; onChange?.(next); }, [onChange]);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    // Only the preview's own Buttons: a folding Section in the fields carries aria-controls too.
+    const buttons = Array.from(splitEl.current?.querySelectorAll<HTMLButtonElement>("button[aria-controls]") ?? [])
+      .filter((b) => b.getAttribute("aria-controls") === contentId);
+    // The one the stylesheet shows at this width.
+    (buttons.find((b) => b.getClientRects().length > 0) ?? buttons[0])?.focus();
+  }, [open, contentId]);
+  return { splitRef, turn };
 }

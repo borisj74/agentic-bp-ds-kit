@@ -2084,9 +2084,14 @@ function useRampMethod() {
   return { sections, preview };
 }
 
-export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns, withPreview = false, ...p }:
-  Omit<FormPageProps, "children" | "preview"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns; withPreview?: boolean }) {
+export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns, withPreview = false, previewOpen = true, ...p }:
+  Omit<FormPageProps, "children" | "preview" | "onPreviewOpenChange"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns; withPreview?: boolean }) {
   const ramp = useRampMethod();
+  // The screen owns whether the preview is open, the way a real screen would. The control panel's previewOpen
+  // sets where it starts; Hide and Show on the page change it from there.
+  const [open, setOpen] = useState(previewOpen);
+  const [openFrom, setOpenFrom] = useState(previewOpen);
+  if (openFrom !== previewOpen) { setOpenFrom(previewOpen); setOpen(previewOpen); }
   const bootNavFill = useBootNavFill();
   const [dark, setDark] = useState(false);
   const [density, setDensity] = useState<AppHeaderDensity>("default");
@@ -2185,6 +2190,7 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
       {...p} label={withPreview ? "Create rate ramp method" : "Create account"} onStickyChange={setCompact}
       columns={columns ?? (withPreview ? undefined : 2)}
       preview={withPreview ? ramp.preview : undefined}
+      previewOpen={open} onPreviewOpenChange={withPreview ? setOpen : undefined}
       header={
         <PageHeader
           breadcrumbs={[{ label: "Home", href: "#" }, withPreview ? { label: "Products", href: "#" } : { label: "Accounts", href: "#" }]}

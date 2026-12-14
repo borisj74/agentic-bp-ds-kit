@@ -7,7 +7,7 @@
     "nodeId": "843:81450"
   },
   "intent": "One record being filled in: its name and the save at the top, anything that has to be read first under that, the fields in folding groups underneath, and, when the fields make something people need to see while they type, a preview of it beside them.",
-  "usage": "Use FormPage to create or edit one record: a new account, a new invoice, a rate card. It is a blueprint: it composes kit pieces and keeps no state of its own, so the screen owns the values and what is folded away. Pass the kit PageHeader as header, with the trail, what is being made, and the actions: Cancel, then one strong brand Button that saves. children are one kit Form with an id and its groups of fields as sections, each collapsible. columns (1, 2 or 3, default 2, or 1 beside a preview) is set on the FormPage and the Form follows it unless it sets its own; each column stops at --layout-column-max (554px) and the fields stay at the start, so on a wide screen the space past the last column stays empty instead of stretching the fields. Never more than 3 columns, even at 2560px and wider. On an edit page a related list can follow the Form as a kit Section holding a Table, one gutter below it; it keeps the full width. Pick where the labels go on the Form: labelPosition start for a column of labels beside the fields, top for a label over each one, and the whole page follows; give the header's save Button type submit and form set to that id, so one press saves the whole page and the form stays one form. notice writes what has to be read before filling anything in, as a kit Callout; it stays under the name while the fields scroll. Field problems belong on the fields; a save that failed goes on the Form's error. Do not put a second save at the foot of the page: the one in the header is always in reach. It goes in the AppShell page, which owns the page padding. loading is the boot skeleton, and it draws this page's own content: the real children are rendered and every Section, field and row inside draws itself as bars where it will stand, so the groups, their headers, the folded ones and the fields in their columns are all already in place and nothing moves when the form arrives. While it boots the fields are inert and out of the reading order, and the page says \"Loading <label>\" once. loadingShape rows is the fallback for a page with nothing to follow yet: the old fixed grid of label-and-input rows. Inside a booting AppShell the boot skeleton follows the frame's sequence. preview is for a form whose result people need to see while they fill it in: a pricing method's example price, a rate's year-by-year schedule. Pass kit Sections (holding FormDisplay rows or a Table) and they stand in a column beside the Form, named Preview for screen readers, and stay in view under the header while the fields scroll, so nobody scrolls to the foot of the page to see what their input did. With room for both (930px of page: one field column, a gutter and the --layout-rail) the preview sits at the end, a third of the page wide, between --layout-rail (352px) and --layout-column-max (554px); taller than the window, it scrolls on its own. Narrower, it moves under the fields, in the order it is read. Beside a preview the fields default to one column, since the preview takes the room a second column would; set columns 2 on a page wide enough for both. The screen computes what the preview shows from the values it already owns. See contracts/formpage.json for the full contract.",
+  "usage": "Use FormPage to create or edit one record: a new account, a new invoice, a rate card. It is a blueprint: it composes kit pieces and keeps no state of its own, so the screen owns the values and what is folded away. Pass the kit PageHeader as header, with the trail, what is being made, and the actions: Cancel, then one strong brand Button that saves. children are one kit Form with an id and its groups of fields as sections, each collapsible. columns (1, 2 or 3, default 2, or 1 beside a preview) is set on the FormPage and the Form follows it unless it sets its own; each column stops at --layout-column-max (554px) and the fields stay at the start, so on a wide screen the space past the last column stays empty instead of stretching the fields. Never more than 3 columns, even at 2560px and wider. On an edit page a related list can follow the Form as a kit Section holding a Table, one gutter below it; it keeps the full width. Pick where the labels go on the Form: labelPosition start for a column of labels beside the fields, top for a label over each one, and the whole page follows; give the header's save Button type submit and form set to that id, so one press saves the whole page and the form stays one form. notice writes what has to be read before filling anything in, as a kit Callout; it stays under the name while the fields scroll. Field problems belong on the fields; a save that failed goes on the Form's error. Do not put a second save at the foot of the page: the one in the header is always in reach. It goes in the AppShell page, which owns the page padding. loading is the boot skeleton, and it draws this page's own content: the real children are rendered and every Section, field and row inside draws itself as bars where it will stand, so the groups, their headers, the folded ones and the fields in their columns are all already in place and nothing moves when the form arrives. While it boots the fields are inert and out of the reading order, and the page says \"Loading <label>\" once. loadingShape rows is the fallback for a page with nothing to follow yet: the old fixed grid of label-and-input rows. Inside a booting AppShell the boot skeleton follows the frame's sequence. preview is for a form whose result people need to see while they fill it in: a pricing method's example price, a rate's year-by-year schedule. Pass kit Sections (holding FormDisplay rows or a Table) and they stand in a column beside the Form, named Preview for screen readers, and stay in view under the header while the fields scroll, so nobody scrolls to the foot of the page to see what their input did. With room for both (930px of page: one field column, a gutter and the --layout-rail) the preview sits at the end, a third of the page wide, between --layout-rail (352px) and --layout-column-max (554px); taller than the window, it scrolls on its own. Narrower, it moves under the fields, in the order it is read. Beside a preview the fields default to one column, since the preview takes the room a second column would; set columns 2 on a page wide enough for both. The screen computes what the preview shows from the values it already owns. To let people put the preview away, hold previewOpen in the screen and pass onPreviewOpenChange: the panel gets a Hide preview button, and closing it slides the panel out to the right while the fields take the room back; on a wide page a slim rail keeps a Show preview button where the panel was, and on a narrow one a Show preview button stands under the fields instead of the preview. See contracts/formpage.json for the full contract.",
   "composes": [
     "PageHeader",
     "Callout",
@@ -90,13 +90,23 @@
       "type": "string",
       "default": "Preview",
       "note": "Names the preview region for screen readers, like Price preview."
+    },
+    "previewOpen": {
+      "type": "boolean",
+      "default": true,
+      "note": "Whether the preview is showing. Closed, on a wide page the panel slides out to the right and the fields take the room back, leaving a slim rail with a Show preview button; on a narrow page a Show preview button stands under the fields instead. The screen owns it: keep the boolean in the screen and pass onPreviewOpenChange."
+    },
+    "onPreviewOpenChange": {
+      "type": "(open: boolean) => void",
+      "note": "Says when someone pressed Hide preview or Show preview. Passing it is what draws those buttons; without it the preview is always showing. Keep the boolean in the screen and pass it back as previewOpen. Hide preview stands at the end of the first preview Section's title row, so the preview's first heading stays level with the fields' first one."
     }
   },
   "useWhen": [
     "Making a new record from a page of its own, not from a Modal.",
     "Editing a record's fields on a page, where the groups of fields are long enough to fold.",
     "The save has to be in reach while a long form is scrolled.",
-    "The fields make something people need to check while they type, like an example price or a price schedule: pass it as preview, so it stays beside the fields instead of waiting at the foot of the page."
+    "The fields make something people need to check while they type, like an example price or a price schedule: pass it as preview, so it stays beside the fields instead of waiting at the foot of the page.",
+    "People may want the whole width for the fields some of the time: pass previewOpen and onPreviewOpenChange, so they can hide the preview and bring it back."
   ],
   "doNot": [
     "Do not invent CreatePage, EditPage, NewRecordPage or FormLayout.",
@@ -111,7 +121,9 @@
     "Do not put a preview at the foot of the form as its last Section. Pass it as preview, so it stays in view beside the fields.",
     "Do not put fields, a second save or anything to fill in inside the preview. It shows the result; the fields stay in the Form.",
     "Do not build your own split, grid or sticky column for a preview beside a Form. The preview prop places it, keeps it in view and moves it under the fields on narrow pages.",
-    "Do not title a Section inside the preview Preview. The column is already the region named Preview; name its Sections for what they show, like Summary or Price by period."
+    "Do not title a Section inside the preview Preview. The column is already the region named Preview; name its Sections for what they show, like Summary or Price by period.",
+    "Do not hide the preview by leaving the prop out or by unmounting it from the screen, and do not add your own hide button. Pass previewOpen and onPreviewOpenChange, so the panel slides away and the Show preview button stays in reach.",
+    "Do not give the preview's first Section header actions when the preview can be hidden. Hide preview stands at the end of that Section's title row, where its actions would go."
   ],
   "a11y": [
     "The page is one section named by label, so a screen reader says what is being filled in.",
@@ -122,7 +134,8 @@
     "Booting, the fields are inert and aria-hidden, so nothing half-drawn is reachable or read out, and one status says \"Loading\" and the page's name.",
     "The preview is a region named by previewLabel (Preview by default), after the fields in the reading order and below them on narrow pages, so what is read and what is seen agree.",
     "The preview is not a live region: it changes with every keystroke and would talk over the typing. People reach it by its landmark. When it scrolls on its own it takes focus, so the keyboard can scroll it.",
-    "Booting, the preview is inert and hidden like the fields, and draws its Sections as bars in their places."
+    "Booting, the preview is inert and hidden like the fields, and draws its Sections as bars in their places.",
+    "Hide preview and Show preview are kit Buttons that carry aria-expanded and aria-controls for the preview's content. Closed, the content is inert and hidden from screen readers, and focus moves to the button that brings it back. The slide is skipped with reduced motion."
   ],
   "snippet": "<FormPage\n  columns={2}\n  header={<PageHeader breadcrumbs={[{ label: \"Home\", href: \"/\" }, { label: \"Accounts\", href: \"/accounts\" }]} title=\"Create account\" actions={<><Button onClick={cancel}>Cancel</Button><Button emphasis=\"strong\" intent=\"brand\" type=\"submit\" form=\"account\">Create</Button></>} />}\n  notice={<Callout intent=\"info\" onDismiss={hide}>Use this form for the account's general and default billing information.</Callout>}\n>\n  <Form id=\"account\" labelPosition=\"start\" onSubmit={save} sections={sections} />\n</FormPage>\n\n// A form whose result is checked while it is filled in: the preview stands beside the fields.\n<FormPage\n  header={header}\n  preview={<Section title=\"Summary\"><FormDisplay label=\"Increase\" value=\"3% a year\" /></Section>}\n>\n  <Form id=\"method\" labelPosition=\"start\" onSubmit={save} sections={sections} />\n</FormPage>",
   "examples": [
@@ -155,14 +168,26 @@
     },
     {
       "title": "With a preview",
-      "usage": "A rate ramp method: the fields on the left in one column, and what they make — the increase, the dates and an example price year by year — on the right, staying in view while the fields scroll. On a narrow page the preview moves under the fields.",
+      "usage": "A rate ramp method: the fields on the left in one column, and what they make — the increase, the dates and an example price year by year — on the right, staying in view while the fields scroll. On a narrow page the preview moves under the fields. Hide preview slides the panel out to the right and leaves a slim rail with Show preview; the fields take the room back.",
       "items": [
         {
           "props": {
             "header": "{header}",
             "children": "{form}",
-            "preview": "{preview}"
-          }
+            "preview": "{preview}",
+            "onPreviewOpenChange": "{setPreviewOpen}"
+          },
+          "caption": "previewOpen"
+        },
+        {
+          "props": {
+            "header": "{header}",
+            "children": "{form}",
+            "preview": "{preview}",
+            "previewOpen": false,
+            "onPreviewOpenChange": "{setPreviewOpen}"
+          },
+          "caption": "previewOpen false"
         }
       ]
     },

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { useContext } from "react";
-import { render, screen } from "@testing-library/react";
+import { useContext, useState } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FormPage } from "@/patterns/FormPage/FormPage";
 import { Form } from "@/ui/Form/Form";
@@ -14,7 +14,7 @@ import { axeViolations } from "./axe";
 // FormPage's preview: what the fields make, in a named region beside them, read after them, booting with the page.
 
 const SECTIONS = [
-  { title: "Method", content: <Input label="Increase" name="step" defaultValue="3" /> },
+  { title: "Method", collapsible: true, content: <Input label="Increase" name="step" defaultValue="3" /> },
 ];
 
 const PREVIEW = (
@@ -130,5 +130,91 @@ describe("FormPage preview", () => {
     expect(css).toContain("@container (min-width: 930px)");
     expect(css).toMatch(/clamp\(var\(--layout-rail\), 33%, var\(--layout-column-max\)\)/);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
+});
+
+// The screen holds whether the preview is open, the way the contract asks.
+function Toggling({ start = true }: { start?: boolean }) {
+  const [open, setOpen] = useState(start);
+  return (
+    <FormPage label="Create rate ramp method" preview={PREVIEW} previewOpen={open} onPreviewOpenChange={setOpen}>
+      <Form id="m" sections={SECTIONS} />
+    </FormPage>
+  );
+}
+
+describe("FormPage preview hide and show", () => {
+  it("draws no Hide button unless the screen can say whether the preview is open", () => {
+    render(<FormPage preview={PREVIEW}><Form id="m" sections={SECTIONS} /></FormPage>);
+    expect(screen.queryByRole("button", { name: /hide preview/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /show preview/i })).toBeNull();
+  });
+
+  it("hides the preview's content, offers Show where it was, and moves focus to it", () => {
+    render(<Toggling />);
+    const hide = screen.getByRole("button", { name: "Hide preview" });
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    const content = document.getElementById(hide.getAttribute("aria-controls")!)!;
+    expect(content.textContent).toContain("$100.00 → $112.55");
+    expect(content.hasAttribute("inert")).toBe(false);
+
+    hide.focus();
+    fireEvent.click(hide);
+    expect(content.hasAttribute("inert")).toBe(true);
+    expect(content.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Hide preview" })).toBeNull();
+    // Two Show Buttons are drawn, the rail's and the narrow row's; the stylesheet shows the one that fits.
+    const shows = screen.getAllByRole("button", { name: "Show preview", hidden: true });
+    expect(shows).toHaveLength(2);
+    for (const b of shows) {
+      expect(b.getAttribute("aria-expanded")).toBe("false");
+      expect(b.getAttribute("aria-controls")).toBe(content.id);
+    }
+    expect(shows).toContain(document.activeElement);
+    expect(document.activeElement!.getAttribute("aria-controls")).toBe(content.id);
+    // The region stays, named, holding the way back.
+    expect(screen.getByRole("region", { name: /^Preview$/ })).toBeTruthy();
+  });
+
+  it("brings it back with Show, and focus goes to Hide", () => {
+    render(<Toggling start={false} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show preview" })[0]);
+    const hide = screen.getByRole("button", { name: "Hide preview" });
+    expect(document.activeElement).toBe(hide);
+    expect(document.getElementById(hide.getAttribute("aria-controls")!)!.hasAttribute("inert")).toBe(false);
+  });
+
+  it("closed by the screen, it moves no focus", () => {
+    const { rerender } = render(
+      <FormPage preview={PREVIEW} previewOpen onPreviewOpenChange={() => {}}><Input label="Name" name="n" /></FormPage>,
+    );
+    const name = screen.getByLabelText("Name", { selector: "input" });
+    name.focus();
+    rerender(<FormPage preview={PREVIEW} previewOpen={false} onPreviewOpenChange={() => {}}><Input label="Name" name="n" /></FormPage>);
+    expect(document.activeElement).toBe(name);
+  });
+
+  it("names its Buttons after previewLabel", () => {
+    render(
+      <FormPage preview={PREVIEW} previewLabel="Price schedule" previewOpen onPreviewOpenChange={() => {}}>
+        <Form id="r" sections={SECTIONS} />
+      </FormPage>,
+    );
+    expect(screen.getByRole("button", { name: "Hide price schedule" })).toBeTruthy();
+  });
+
+  it("has no axe violations, open or closed", async () => {
+    const { container, unmount } = render(<Toggling />);
+    expect(await axeViolations(container)).toEqual([]);
+    unmount();
+    const closed = render(<Toggling start={false} />);
+    expect(await axeViolations(closed.container)).toEqual([]);
+  });
+
+  it("slides with the kit's page motion and skips it with reduced motion", () => {
+    const css = readFileSync("src/patterns/FormPage/FormPage.module.css", "utf8");
+    expect(css).toContain("transition: grid-template-columns var(--motion-page-duration) var(--motion-page-easing)");
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*transition: none/);
+    expect(css).toMatch(/\.split\.closed \{ grid-template-columns: minmax\(0, 1fr\) var\(--control-small\); \}/);
   });
 });
