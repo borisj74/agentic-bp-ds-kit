@@ -1365,7 +1365,9 @@
         "new account",
         "edit record",
         "create form",
-        "field groups"
+        "field groups",
+        "live preview",
+        "form preview"
       ]
     },
     {

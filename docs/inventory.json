@@ -8,10 +8,10 @@
       "organism": 29,
       "template": 10
     },
-    "examples": 432,
-    "exampleItems": 725,
-    "props": 1178,
-    "usageRules": 881,
+    "examples": 433,
+    "exampleItems": 726,
+    "props": 1180,
+    "usageRules": 886,
     "piecesWithoutColourLiterals": 92,
     "piecesWithOwnStates": 73
   },
@@ -1994,10 +1994,10 @@
       "name": "FormPage",
       "level": "template",
       "category": null,
-      "intent": "One record being filled in: its name and the save at the top, anything that has to be read first under that, and the fields in folding groups underneath.",
-      "props": 11,
-      "examples": 3,
-      "exampleItems": 4,
+      "intent": "One record being filled in: its name and the save at the top, anything that has to be read first under that, the fields in folding groups underneath, and, when the fields make something people need to see while they type, a preview of it beside them.",
+      "props": 13,
+      "examples": 4,
+      "exampleItems": 5,
       "composes": [
         "PageHeader",
         "Callout",
@@ -2007,18 +2007,20 @@
         "Select",
         "Checkbox",
         "DatePicker",
-        "Lookup"
+        "Lookup",
+        "FormDisplay",
+        "Table"
       ],
       "playground": "https://agentic-bp-ds-kit.vercel.app/patterns/formpage",
-      "usageRules": 12,
+      "usageRules": 17,
       "colourLiterals": 0,
       "importPath": "@/patterns/FormPage/FormPage",
       "contract": "https://github.com/borisj74/agentic-bp-ds-kit/blob/main/contracts/formpage.json",
       "darkMode": "Via tokens",
       "density": "Follows",
       "hardPx": [],
-      "statesCovered": "loading",
-      "ownStates": 1
+      "statesCovered": "focus, loading",
+      "ownStates": 2
     },
     {
       "name": "GuidedProcessPage",

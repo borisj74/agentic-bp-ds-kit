@@ -1770,24 +1770,30 @@ export const registry: Record<string, Entry> = {
   FormPage: {
     // The pattern in the frame, driven the way a screen would drive it: the values, the folds and what has
     // been saved live in the screen.
-    render: ({ shell, notice, stage, labels, columns, boot, loading, loadingShape, ...p }) => (
+    render: ({ shell, notice, stage, labels, columns, boot, loading, loadingShape, preview, ...p }) => (
       <BootPlayer speed={(boot as BootSpeed) ?? "off"}>
         {(booting) => (
           <FormPageDemo
             {...(p as Record<string, unknown>)}
+            // The toggle, or the contract example's "{preview}", turns on the rate ramp method with its preview.
+            withPreview={Boolean(preview)}
             loading={booting || loading === true}
             loadingShape={loadingShape === "rows" ? "rows" : "content"}
             shell={shell !== false} notice={notice !== false} stage={String(stage ?? "desktop")}
             labels={labels === "top" ? "top" : "start"}
-            columns={columns === 3 ? 3 : columns === 1 ? 1 : 2}
+            // With a preview the page picks its own default (one column) unless the control set one.
+            columns={columns === 3 ? 3 : columns === 1 ? 1 : columns === 2 ? 2 : preview ? undefined : 2}
           />
         )}
       </BootPlayer>
     ),
     preview: {},
-    hide: ["children", "header", "notice", "onStickyChange", "label", "loadingRows"],
+    hide: ["children", "header", "notice", "onStickyChange", "label", "loadingRows", "previewLabel"],
+    // The preview toggle is a real ReactNode prop: on, the code reads preview={preview} rather than a bare flag.
+    normalize: (p) => (p.preview === true ? { ...p, preview: "{preview}" } : p),
     labels: { loadingShape: "Skeleton shape" },
     toggles: {
+      preview: { label: "Preview beside the fields", default: false },
       sticky: { label: "Top stays put", default: true },
       stickyNotice: { label: "Notice stays put", default: true },
       notice: { label: "Something to read first", default: true },
@@ -1798,7 +1804,7 @@ export const registry: Record<string, Entry> = {
       stage: { values: ["desktop", "laptop", "tablet", "phone", "1920", "2560", "3008"], default: "desktop" },
       boot: { values: ["off", "fast", "typical", "slow"], default: "off" }, bootNav: { values: ["brand", "neutral"], default: "brand" },
     },
-    hint: "Boot plays the form's load over time and reads out the skeleton's timing rule as it runs. Fill in the new account: the name is the only field that has to be filled in, and Create in the bar saves every group at once. Fold a group away, open one of the three that start closed, and scroll: the name and the notice stay at the top while the fields pass under them. Labels switches the whole form between a label column at the start of each field and a label over it. Columns lays the fields out in one, two or three; below 1280px of viewport they are always one, and above it each column stops at 554px, so on a big screen the space past the last one stays empty, and the contacts table under the form keeps the full width. Three gives way to two when the page is too narrow for them. Stage 1920, 2560 and 3008 draws the frame at that screen's real width, scaled down to fit. Stage narrows the box the frame lives in, so watch the two columns become one on a phone. Skeleton shape says what a loading form draws: content follows this form's own groups, headers and fields, so each bar stands where its field will stand; rows is the fallback grid for a page that has nothing to follow yet. Turn Loading on, or play Boot, and switch Labels and Columns while it loads: the bars move with them.",
+    hint: "Boot plays the form's load over time and reads out the skeleton's timing rule as it runs. Fill in the new account: the name is the only field that has to be filled in, and Create in the bar saves every group at once. Fold a group away, open one of the three that start closed, and scroll: the name and the notice stay at the top while the fields pass under them. Labels switches the whole form between a label column at the start of each field and a label over it. Columns lays the fields out in one, two or three; below 1280px of viewport they are always one, and above it each column stops at 554px, so on a big screen the space past the last one stays empty, and the contacts table under the form keeps the full width. Three gives way to two when the page is too narrow for them. Stage 1920, 2560 and 3008 draws the frame at that screen's real width, scaled down to fit. Stage narrows the box the frame lives in, so watch the two columns become one on a phone. Skeleton shape says what a loading form draws: content follows this form's own groups, headers and fields, so each bar stands where its field will stand; rows is the fallback grid for a page that has nothing to follow yet. Turn Loading on, or play Boot, and switch Labels and Columns while it loads: the bars move with them. Preview beside the fields swaps in a rate ramp method: type an increase, a starting price or a number of periods and the preview on the right (the increase, the dates, an example price and the price in each period) follows at once, and stays in view while the fields scroll. On its own the page puts the fields in one column beside a preview; this panel's Columns starts at two, so pick 1 to see that default, and watch two give way to one when the page is too narrow for both. Narrow the Stage to a tablet or a phone and the preview moves under the fields.",
     block: true,
     wide: true,
     page: <FormPageDemo shell />,
