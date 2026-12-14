@@ -218,15 +218,15 @@ describe("FormPage preview hide and show", () => {
     expect(css).toMatch(/\.split\.closed \{ grid-template-columns: minmax\(0, 1fr\) var\(--control-small\); \}/);
   });
 
-  it("says what the icon Buttons are for in a kit Tooltip", () => {
+  it("names what the icon Buttons do in a kit Tooltip, after previewLabel", () => {
     render(<Toggling />);
     const hide = screen.getByRole("button", { name: "Hide preview" });
     const tip = document.getElementById(hide.getAttribute("aria-describedby")!.split(" ")[0])!;
-    expect(tip.textContent).toBe("Hide the preview and give the fields the full width");
+    expect(tip.textContent).toBe("Hide preview");
     fireEvent.click(hide);
     const show = screen.getAllByRole("button", { name: "Show preview", hidden: true }).find((b) => b.hasAttribute("aria-describedby"))!;
     expect(document.getElementById(show.getAttribute("aria-describedby")!.split(" ")[0])!.textContent)
-      .toBe("Show the preview: what these fields make, as you fill them in");
+      .toBe("Show preview");
   });
 
   it("opened by the screen, say on the first field filled in, it moves no focus", () => {

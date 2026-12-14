@@ -128,9 +128,9 @@ export function FormPage({
                   {toggleable && (
                     <div className={styles.panelBar}>
                       {open ? (
-                        // An icon alone does not say what it is for, so a kit Tooltip says it, on the side away
-                        // from the edge.
-                        <Tooltip content={`Hide the ${previewLabel.toLowerCase()} and give the fields the full width`} position="left">
+                        // An icon alone does not say what it does, so a kit Tooltip names it, on the side away from
+                        // the edge.
+                        <Tooltip content={`Hide ${previewLabel.toLowerCase()}`} position="left">
                           <Button
                             size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_close"
                             aria-expanded aria-controls={contentId} onClick={() => turn(false)}
@@ -139,7 +139,7 @@ export function FormPage({
                       ) : (
                         <>
                           <span className={styles.showRail}>
-                            <Tooltip content={`Show the ${previewLabel.toLowerCase()}: what these fields make, as you fill them in`} position="left">
+                            <Tooltip content={`Show ${previewLabel.toLowerCase()}`} position="left">
                               <Button
                                 size="sm" emphasis="minimal" intent="neutral" iconOnly iconStart="right_panel_open"
                                 aria-expanded={false} aria-controls={contentId} onClick={() => turn(true)}
