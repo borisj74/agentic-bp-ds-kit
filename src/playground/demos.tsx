@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { DATA_MS, type BootSpeed } from "./BootPlayer";
 import { useBootNavFill } from "./bootNavFill";
 import { Callout } from "@/ui/Callout/Callout";
@@ -1999,8 +1999,141 @@ const FORM_CONTACTS = [
   { id: "c3", name: "Mei Tanaka", role: "Accounts payable", email: "ap@apexdigital.com", phone: "(206) 555-0110" },
 ];
 
-export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns = 2, ...p }:
-  Omit<FormPageProps, "children"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns }) {
+// Where the playground remembers that someone put the preview away, the way a screen would keep it in the person's
+// settings: closed stays closed on the next visit, which is how a person turns the preview off for good, while the
+// rail keeps the way back in reach. localStorage is the source of truth; the event keeps this tab in step.
+const PREVIEW_KEY = "playground:formpage-preview";
+const PREVIEW_CHANGE = "playground:formpage-preview-change";
+function subscribePreviewChoice(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(PREVIEW_CHANGE, cb);
+  return () => { window.removeEventListener("storage", cb); window.removeEventListener(PREVIEW_CHANGE, cb); };
+}
+function getPreviewChoice() {
+  try { return localStorage.getItem(PREVIEW_KEY) !== "closed"; } catch { return true; }
+}
+function setPreviewChoice(open: boolean) {
+  try { localStorage.setItem(PREVIEW_KEY, open ? "open" : "closed"); } catch {}
+  window.dispatchEvent(new Event(PREVIEW_CHANGE));
+}
+
+// A rate ramp method, for the FormPage preview: the price goes up by a step every period, and the preview beside the
+// fields shows what the method makes — the increase, the dates and an example price year by year — as they are
+// typed. The screen works it out from the values it holds; the pattern only places it.
+const RAMP_KINDS = [
+  { value: "percent", label: "Percentage" },
+  { value: "amount", label: "Fixed amount" },
+];
+const RAMP_EVERY = [
+  { value: "12", label: "Every year" },
+  { value: "6", label: "Every 6 months" },
+  { value: "3", label: "Every quarter" },
+];
+const RAMP_COLUMNS: TableColumn[] = [
+  { key: "period", header: "Period" }, { key: "from", header: "From" }, { key: "price", header: "Price", numeric: true },
+];
+const rampMoney = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const rampDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+// onEdit hears every change to a field, so the screen can open the preview the first time someone fills one in.
+// blank starts the typed fields empty, the way a create form with nothing filled in yet arrives; otherwise they start
+// with sensible values, so the preview already has something to show.
+function useRampMethod(onEdit?: () => void, blank = false) {
+  const [kind, setKindNow] = useState("percent");
+  const [step, setStepNow] = useState(blank ? "" : "3");
+  const [every, setEveryNow] = useState("12");
+  const [price, setPriceNow] = useState(blank ? "" : "100");
+  const [start, setStartNow] = useState(blank ? "" : "2027-01-01");
+  const [periods, setPeriodsNow] = useState(blank ? "" : "5");
+  const edited = <T,>(set: (v: T) => void) => (v: T) => { set(v); onEdit?.(); };
+  const setKind = edited(setKindNow), setStep = edited(setStepNow), setEvery = edited(setEveryNow);
+  const setPrice = edited(setPriceNow), setStart = edited(setStartNow), setPeriods = edited(setPeriodsNow);
+
+  // Each line of the summary shows once what it needs has been filled in, and the empty mark until then.
+  const hasStep = step.trim() !== "", hasPrice = price.trim() !== "", hasStart = /^\d{4}-\d{2}-\d{2}$/.test(start);
+  const n = Math.min(10, Math.max(1, Math.round(Number(periods) || 1)));
+  const by = Number(step) || 0;
+  const base = Number(price) || 0;
+  const months = Number(every);
+  const first = new Date(`${hasStart ? start : "2027-01-01"}T00:00:00Z`);
+  const rows: TableRow[] = !hasPrice ? [] : Array.from({ length: n }, (_, i) => {
+    const from = new Date(first);
+    from.setUTCMonth(from.getUTCMonth() + i * months);
+    const at = kind === "percent" ? base * (1 + by / 100) ** i : base + by * i;
+    return { id: String(i), period: String(i + 1), from: hasStart ? rampDate(from) : `Year ${Math.floor((i * months) / 12) + 1}`, price: rampMoney(at) };
+  });
+  const last = new Date(first);
+  last.setUTCMonth(last.getUTCMonth() + n * months);
+  last.setUTCDate(last.getUTCDate() - 1);
+  const often = RAMP_EVERY.find((e) => e.value === every)?.label.toLowerCase();
+  const increase = !hasStep ? undefined : !by ? "No increase" : kind === "percent" ? `${by}% ${often}` : `${rampMoney(by)} ${often}`;
+
+  const sections = [
+    {
+      title: "Method",
+      help: "What the method is called and how the price goes up.",
+      collapsible: true,
+      content: (
+        <>
+          <Input label="Method name" name="name" placeholder="Enter a value" defaultValue={blank ? undefined : "Annual uplift"} required />
+          <Select label="Increase by" name="kind" options={RAMP_KINDS} value={kind} onChange={(v) => setKind(String(v))} />
+          <Input label={kind === "percent" ? "Increase (%)" : "Increase ($)"} name="step" type="number" placeholder="Enter a value" value={step} onChange={setStep} />
+          <Select label="How often" name="every" options={RAMP_EVERY} value={every} onChange={(v) => setEvery(String(v))} />
+        </>
+      ),
+    },
+    {
+      title: "Example",
+      help: "A price and a start date to try the method on. They are not saved with it.",
+      collapsible: true,
+      content: (
+        <>
+          <Input label="Starting price" name="price" type="number" prefix="$" placeholder="Enter a value" value={price} onChange={setPrice} />
+          <DatePicker label="Start date" name="start" value={start} onChange={(v) => typeof v === "string" && setStart(v)} />
+          <Input label="Periods" name="periods" type="number" placeholder="5" value={periods} onChange={setPeriods} hint="Up to 10." />
+        </>
+      ),
+    },
+  ];
+
+  const preview = (
+    <>
+      <Section title="At a glance">
+        <FormDisplay label="Increase" value={increase} />
+        <FormDisplay label="Dates" value={hasStart ? `${rampDate(first)} – ${rampDate(last)}` : undefined} />
+        <FormDisplay label="Example price" value={rows.length ? `${rows[0].price} → ${rows[rows.length - 1].price}` : undefined} />
+      </Section>
+      <Section title="Price by period">
+        <Table columns={RAMP_COLUMNS} rows={rows} size="sm" caption="The example price in each period" emptyLabel="Fill in a starting price to see the price in each period." />
+      </Section>
+    </>
+  );
+  return { sections, preview };
+}
+
+export type FormPagePreviewStart = "open" | "first input" | "closed" | "remembered";
+
+export function FormPageDemo({ shell = true, notice = true, stage = "desktop", labels = "start", columns, withPreview = false, previewStart = "first input", ...p }:
+  Omit<FormPageProps, "children" | "preview" | "previewOpen" | "onPreviewOpenChange"> & { shell?: boolean; notice?: boolean; stage?: string; labels?: FormLabelPosition; columns?: FormColumns; withPreview?: boolean; previewStart?: FormPagePreviewStart }) {
+  // The screen owns whether the preview is open, the way a real screen would; the pattern only draws it. Preview
+  // starts picks one of the screen's ways to hold it:
+  // - open, closed: where it starts, and Hide and Show change it from there.
+  // - first input: a first visit starts with the whole width for the fields, and the preview slides in the first
+  //   time someone fills a field in, once there is something to show. After a press it is theirs: typing never
+  //   opens it again.
+  // - remembered: the person's last choice, kept for the next visit, so closing it turns it off until they bring
+  //   it back.
+  const [open, setOpen] = useState(previewStart === "open");
+  const [chose, setChose] = useState(false);
+  const remembered = useSyncExternalStore(subscribePreviewChoice, getPreviewChoice, () => true);
+  // The rule the contract writes: is there anything to show yet? A blank create form has nothing, so first input
+  // starts it closed with the fields empty; the other starts arrive with sensible values filled in.
+  const ramp = useRampMethod(() => { if (previewStart === "first input" && !chose && !open) setOpen(true); }, previewStart === "first input");
+  const shown = previewStart === "remembered" ? remembered : open;
+  const turn = (next: boolean) => {
+    setChose(true);
+    if (previewStart === "remembered") setPreviewChoice(next); else setOpen(next);
+  };
   const bootNavFill = useBootNavFill();
   const [dark, setDark] = useState(false);
   const [density, setDensity] = useState<AppHeaderDensity>("default");
@@ -2096,11 +2229,17 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
 
   const page = (
     <FormPage
-      {...p} label="Create account" onStickyChange={setCompact} columns={columns}
+      {...p} label={withPreview ? "Create rate ramp method" : "Create account"} onStickyChange={setCompact}
+      columns={columns ?? (withPreview ? undefined : 2)}
+      preview={withPreview ? ramp.preview : undefined}
+      // Named for what it is to the people filling it in. Its own first Section takes another title, since two
+      // regions on one page must not share a name.
+      previewLabel={withPreview ? "Summary" : undefined}
+      previewOpen={shown} onPreviewOpenChange={withPreview ? turn : undefined}
       header={
         <PageHeader
-          breadcrumbs={[{ label: "Home", href: "#" }, { label: "Accounts", href: "#" }]}
-          title="Create account" sticky={compact} loading={p.loading}
+          breadcrumbs={[{ label: "Home", href: "#" }, withPreview ? { label: "Products", href: "#" } : { label: "Accounts", href: "#" }]}
+          title={withPreview ? "Create rate ramp method" : "Create account"} sticky={compact} loading={p.loading}
           actions={
             <>
               <Button size="sm" onClick={() => setSaved("")}>Cancel</Button>
@@ -2113,20 +2252,24 @@ export function FormPageDemo({ shell = true, notice = true, stage = "desktop", l
       notice={
         notice && said ? (
           <Callout intent="info" closeButton onDismiss={() => setSaid(false)} actionLabel="Main action" onAction={() => {}}>
-            Use this form to manage general account information as well as the default billing information for the account.
+            {withPreview
+              ? "The summary beside the fields shows what this method does to a price as you fill it in."
+              : "Use this form to manage general account information as well as the default billing information for the account."}
           </Callout>
         ) : undefined
       }
     >
       <Form
-        id={formId} labelPosition={labels} sections={sections}
-        onSubmit={(data) => setSaved(String(data.get("name") || "").trim() ? `Created ${String(data.get("name"))}.` : "Created the account.")}
+        id={formId} labelPosition={labels} sections={withPreview ? ramp.sections : sections}
+        onSubmit={(data) => setSaved(String(data.get("name") || "").trim() ? `Created ${String(data.get("name"))}.` : withPreview ? "Created the method." : "Created the account.")}
       />
       {saved && <Callout intent="success">{saved}</Callout>}
       {/* A related list after the form keeps the full width while the fields above sit in columns. */}
-      <Section title="Contacts" actions={<Button size="sm" iconStart="add">Add contact</Button>}>
-        <Table columns={FORM_CONTACT_COLUMNS} rows={FORM_CONTACTS} />
-      </Section>
+      {!withPreview && (
+        <Section title="Contacts" actions={<Button size="sm" iconStart="add">Add contact</Button>}>
+          <Table columns={FORM_CONTACT_COLUMNS} rows={FORM_CONTACTS} />
+        </Section>
+      )}
     </FormPage>
   );
 
