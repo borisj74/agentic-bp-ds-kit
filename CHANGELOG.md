@@ -4,6 +4,12 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.8 — 2026-12-14
+
+### Added
+
+- FormPage takes `preview`: what the fields make, shown while they are filled in, like a pricing method's example price or a rate's year-by-year schedule. Pass kit Sections holding FormDisplay rows or a Table. With room for both (930px of page) the preview stands in a column at the end, a third of the page wide, between `--layout-rail` (352px) and `--layout-column-max` (554px). It stays in view under the header and the notice while the fields scroll, and scrolls on its own when it is taller than the window. On a narrower page it moves under the fields, in the order it is read, so nobody has to scroll to the foot of the page to see what their input did. Beside a preview the fields default to one column; a `columns` set on the page still wins. The preview is a region named by `previewLabel` (Preview by default), read after the fields, not a live region, and it boots as bars with the page. The playground's Preview panel has a "Preview beside the fields" switch (a rate ramp method you can type into), and Variants has a "With a preview" example.
+
 ## v0.12.7 — 2026-12-10
 
 ### Added
