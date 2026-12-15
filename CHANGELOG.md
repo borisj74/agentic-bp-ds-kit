@@ -4,6 +4,12 @@ What changed in each kit release, newest first. Each release is a git tag; `npm 
 
 Releases marked **Breaking** rename or remove something, or change how a piece behaves. Read their Breaking list before you move screens to that version. The rename scripts are listed in the README under "Getting updates".
 
+## v0.12.9 — 2026-12-15
+
+### Added
+
+- The side nav's Products menu has three pricing setup links after Rate Classes: Rate Ramp Methods, Price Indexes and Ramp Run History. Admins set up rate ramps there, next to the rate classes they price. Their ids are `products-rate-ramp-methods`, `products-price-indexes` and `products-ramp-run-history`; pass one as `current` on the screen it marks.
+
 ## v0.12.8 — 2026-12-14
 
 ### Added

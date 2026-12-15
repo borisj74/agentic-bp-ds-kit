@@ -16,7 +16,7 @@ const group = (section: string, label: string, labels: string[]): AppNavChild =>
 export const APP_NAV: AppNavEntry[] = [
   { id: "home", label: "Home", icon: "home", children: menu("home", ["Home Dashboards", "Approval Management", "Alert Groups", "Grouped Activity"]) },
   { id: "accounts", label: "Accounts", icon: "group", children: menu("accounts", ["Account", "Contract", "Contacts", "Account Products", "Account Packages", "Revenue Contract", "Account Docs", "-", "Orders", "Service Call"]) },
-  { id: "products", label: "Products", icon: "inventory_2", children: menu("products", ["Products", "Product Categories", "Packages", "Rate Classes"]) },
+  { id: "products", label: "Products", icon: "inventory_2", children: menu("products", ["Products", "Product Categories", "Packages", "Rate Classes", "Rate Ramp Methods", "Price Indexes", "Ramp Run History"]) },
   { divider: true },
   { id: "quotes", label: "Quotes", icon: "request_quote", children: menu("quotes", ["Quotes", "Quote Rules", "Product Relationships"]) },
   { id: "orders", label: "Orders", icon: "shopping_cart" },
